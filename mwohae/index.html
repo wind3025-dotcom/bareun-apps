@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>뭐해? — 동네 사람한테 쪽지 한 통 | Whatcha</title>
+<meta name="description" content="지금 접속한 동네 사람들에게 쪽지 무제한 무료. 본인인증 + 운영자 승인 회원만. 곧 출시.">
+<meta property="og:title" content="뭐해? — 26년 마지막 크리스마스, 또 혼자 넷플?">
+<meta property="og:description" content="쪽지 횟수 제한 없음. 동네 사람한테 쪽지 한 통, 뭐해? 곧 출시.">
+<meta property="og:image" content="img/og-ko.png">
+<meta name="theme-color" content="#140d18">
+<link rel="icon" href="img/icon-512.png">
+<style>
+@font-face { font-family: "BHS"; src: url("bhs.woff2") format("woff2"); font-display: swap; }
+:root { --bg: #140d18; --card: #1d1424; --edge: #3a2a46; --ink: #f8ecdc; --dim: #bfaebd; --sig: #ff2e74; --butter: #ffb21a; --on: #3dff8f; --sky: #5ec8ff; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #2b1430, transparent 70%), var(--bg); color: var(--ink); font: 16px/1.65 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; overflow-x: hidden; }
+.d { font-family: "BHS", "Black Han Sans", "Malgun Gothic", sans-serif; font-weight: 400; letter-spacing: .3px; }
+a { color: inherit; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 22px; }
+
+/* 꼭대기 줄: 전구 + 언어 */
+.lights { height: 34px; background: repeating-radial-gradient(circle at 18px 14px, #ffcf6e 0 6px, transparent 7px) 0 0 / 46px 34px; filter: drop-shadow(0 0 8px #ffb21a); opacity: .9; }
+header .wrap { display: flex; align-items: center; justify-content: space-between; padding-top: 10px; }
+.mini { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+.mini img { width: 34px; height: 34px; border-radius: 9px; }
+.lang button { background: none; border: 2px solid var(--edge); color: var(--dim); border-radius: 99px; padding: 3px 12px; cursor: pointer; font: inherit; font-size: 13px; }
+.lang button.on { border-color: var(--butter); color: var(--butter); }
+
+/* 첫 화면 */
+.hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 30px; align-items: center; padding: 40px 0 30px; }
+.bubble { display: inline-block; position: relative; background: var(--ink); color: #140d18; border: 5px solid var(--sig); border-radius: 26px; padding: 4px 28px 10px; font-size: clamp(54px, 9vw, 96px); line-height: 1.1; box-shadow: 0 0 30px rgba(255,46,116,.55), 6px 6px 0 #000; transform: rotate(-3deg); }
+.bubble::after { content: ""; position: absolute; left: 40px; bottom: -26px; border: 14px solid transparent; border-top: 16px solid var(--sig); }
+.bubble i { position: absolute; right: -10px; top: -10px; width: 26px; height: 26px; border-radius: 50%; background: var(--on); border: 4px solid #140d18; box-shadow: 0 0 14px var(--on); }
+.date { display: inline-block; margin-top: 34px; background: var(--butter); color: #1b1100; padding: 4px 14px; border-radius: 6px; transform: rotate(1deg); box-shadow: 3px 3px 0 #000; }
+h1 { font-size: clamp(30px, 4.6vw, 52px); line-height: 1.25; margin: 18px 0 12px; }
+h1 em { font-style: normal; color: var(--butter); }
+.lead { color: var(--dim); font-size: 18px; max-width: 520px; }
+.cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px; }
+.btn { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; border: 3px solid #000; border-radius: 12px; padding: 12px 20px; font-size: 17px; box-shadow: 4px 4px 0 #000; transition: transform .1s; }
+.btn:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #000; }
+.btn.play { background: var(--ink); color: #140d18; }
+.btn.play svg { width: 24px; height: 24px; }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--edge); box-shadow: none; }
+.count { margin-top: 18px; color: var(--dim); font-size: 14px; }
+.count b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.phone { position: relative; justify-self: center; width: min(320px, 80vw); aspect-ratio: 9/18.5; border-radius: 38px; border: 10px solid #000; background: #000; box-shadow: 0 0 0 2px var(--edge), 0 30px 80px rgba(255,46,116,.25); overflow: hidden; transform: rotate(3deg); }
+.phone img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scene { max-width: 520px; margin: 8px 0 0; opacity: .95; }
+.scene svg { width: 100%; height: auto; }
+
+/* 배지 줄 */
+.strip { border-top: 3px dashed var(--edge); border-bottom: 3px dashed var(--edge); background: #0f0a12; padding: 14px 0; overflow: hidden; white-space: nowrap; }
+.strip span { display: inline-block; animation: slide 26s linear infinite; font-size: 20px; }
+.strip b { color: var(--sig); margin: 0 18px; }
+@keyframes slide { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* 특징 */
+section { padding: 64px 0; }
+.sec-t { font-size: clamp(26px, 3.6vw, 38px); margin: 0 0 8px; }
+.sec-s { color: var(--dim); margin: 0 0 30px; }
+.feat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.f { background: var(--card); border: 2px solid var(--edge); border-radius: 16px; padding: 20px; position: relative; }
+.f:nth-child(3n+1) { transform: rotate(-.6deg); }
+.f:nth-child(3n) { transform: rotate(.6deg); }
+.f .ic { width: 64px; height: 64px; margin-bottom: 8px; }
+.f .ic svg { width: 64px !important; height: 64px !important; }
+.f h3 { margin: 0 0 6px; font-size: 21px; }
+.f p { margin: 0; color: var(--dim); font-size: 15px; }
+.f.big { grid-column: span 2; background: linear-gradient(135deg, #2a1230, #1d1424); border-color: var(--sig); }
+.f.big h3 { font-size: 30px; color: var(--butter); }
+.f .no { position: absolute; right: 16px; top: 12px; color: var(--edge); font-size: 34px; }
+
+/* 대화 예시 */
+.chat { max-width: 460px; margin: 0 auto; background: var(--card); border: 2px solid var(--edge); border-radius: 18px; padding: 18px; }
+.msg { max-width: 78%; padding: 9px 14px; border-radius: 16px; margin: 6px 0; width: fit-content; opacity: 0; transform: translateY(8px); transition: .4s; }
+.msg.show { opacity: 1; transform: none; }
+.msg.l { background: #2c2036; border-bottom-left-radius: 4px; }
+.msg.r { background: var(--sig); color: #fff; margin-left: auto; border-bottom-right-radius: 4px; }
+.msg.sys { margin: 10px auto; background: var(--butter); color: #1b1100; text-align: center; font-size: 14px; }
+.nick { font-size: 12px; color: var(--dim); margin-top: 10px; }
+.note { text-align: center; color: var(--dim); font-size: 12px; margin-top: 10px; }
+
+/* 스크린샷 */
+.shots { display: flex; gap: 16px; overflow-x: auto; padding: 6px 4px 18px; scroll-snap-type: x mandatory; }
+.shots img { width: 220px; border-radius: 18px; border: 2px solid var(--edge); scroll-snap-align: start; flex: none; }
+
+/* 마지막 */
+.end { text-align: center; padding: 70px 0 40px; }
+.end h2 { font-size: clamp(30px, 5vw, 54px); margin: 14px 0; }
+footer { border-top: 2px solid var(--edge); padding: 26px 0 40px; color: var(--dim); font-size: 13px; }
+footer .wrap { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+footer b { color: var(--ink); letter-spacing: 1px; }
+
+@media (max-width: 820px) {
+  .hero { grid-template-columns: 1fr; text-align: left; }
+  .phone { transform: none; margin-top: 10px; }
+  .feat { grid-template-columns: 1fr; }
+  .f.big { grid-column: auto; }
+}
+[data-l="en"] .ko, [data-l="ko"] .en { display: none !important; }
+</style>
+</head>
+<body data-l="ko">
+<div class="lights"></div>
+<header><div class="wrap">
+  <a class="mini" href="#"><img src="img/icon-512.png" alt=""><b class="d">뭐해?</b><span class="en" style="color:var(--dim)">Whatcha</span></a>
+  <div class="lang"><button data-set="ko">한국어</button> <button data-set="en">English</button></div>
+</div></header>
+
+<div class="wrap hero">
+  <div>
+    <div class="bubble d"><span class="ko">뭐해?</span><span class="en">Whatcha?</span><i></i></div><br>
+    <span class="date d"><span class="ko">곧 출시!</span><span class="en">Coming soon</span></span>
+    <h1 class="d"><span class="ko">26년 마지막 크리스마스,<br>또 혼자 넷플?<br><em>동네 사람한테 쪽지 한 통.</em></span><span class="en">Last Christmas of '26,<br>Netflix alone again?<br><em>Send a note to someone nearby.</em></span></h1>
+    <p class="lead"><span class="ko">지금 접속한 우리 동네 사람들한테 쪽지를 마음껏. 2000년대 쪽지 감성 그대로, 2026년 버전으로 돌아왔어요. 솔크 탈출 1순위!</span><span class="en">Send as many notes as you want to people online near you right now. The 2000s messenger vibe, back for 2026.</span></p>
+    <div class="cta">
+      <a class="btn play d" id="play" href="https://play.google.com/store/apps/details?id=com.bareun.mwohae"><svg viewBox="0 0 24 24"><path fill="#34a853" d="M3.6 2.3 13.4 12l-9.8 9.7c-.4-.2-.6-.7-.6-1.2V3.5c0-.5.2-1 .6-1.2z"/><path fill="#fbbc04" d="m16.8 15.4-3.4-3.4 3.4-3.4 3.9 2.2c1.1.6 1.1 1.8 0 2.4z"/><path fill="#ea4335" d="M16.8 15.4 13.4 12l-9.8 9.7c.4.2.9.2 1.4-.1z"/><path fill="#4285f4" d="M16.8 8.6 5 2.4c-.5-.3-1-.3-1.4-.1l9.8 9.7z"/></svg><span class="ko">Google Play에서 받기</span><span class="en">Get it on Google Play</span></a>
+      <a class="btn ghost d" href="#how"><span class="ko">어떤 앱이야?</span><span class="en">What is it?</span></a>
+    </div>
+    <p class="count" id="count"></p>
+    <div class="scene" id="scene"></div>
+  </div>
+  <div class="phone"><img id="shot0" src="img/ko-2-online.jpg" alt=""></div>
+</div>
+
+<div class="strip"><span class="d" id="strip"></span></div>
+
+<section id="how"><div class="wrap">
+  <h2 class="sec-t d"><span class="ko">쪽지 횟수 제한? 그런 거 없음.</span><span class="en">Message limits? Nope.</span></h2>
+  <p class="sec-s"><span class="ko">다른 앱은 쪽지 몇 개 보내면 결제하라고 하죠. 뭐해?는 처음부터 끝까지 쪽지 무제한 무료예요.</span><span class="en">Other apps make you pay after a few messages. On Whatcha, notes are free and unlimited, always.</span></p>
+  <div class="feat" id="feat"></div>
+</div></section>
+
+<section style="padding-top:10px"><div class="wrap">
+  <h2 class="sec-t d" style="text-align:center"><span class="ko">이렇게 시작돼요</span><span class="en">It starts like this</span></h2>
+  <p class="sec-s" style="text-align:center"><span class="ko">마음이 맞으면 둘 다 '연락처 교환'을 눌러야 번호가 보여요. 딸깍!</span><span class="en">If you click, you both tap 'Swap contacts' to see each other's number. Click!</span></p>
+  <div class="chat" id="chat"></div>
+  <p class="note"><span class="ko">대화는 예시예요.</span><span class="en">Example conversation.</span></p>
+</div></section>
+
+<section><div class="wrap">
+  <h2 class="sec-t d"><span class="ko">앱 화면</span><span class="en">Screens</span></h2>
+  <div class="shots" id="shots"></div>
+</div></section>
+
+<div class="end wrap">
+  <div class="bubble d" style="font-size:56px"><span class="ko">뭐해?</span><span class="en">Whatcha?</span><i></i></div>
+  <h2 class="d"><span class="ko">곧, 동네가 열려요.</span><span class="en">Your neighborhood opens soon.</span></h2>
+  <p class="lead" style="margin:0 auto 20px"><span class="ko">오픈 기념 1시간 이용권 990원 (기간 한정, 하루 한 번). 쪽지는 원래 무제한 무료.</span><span class="en">Launch special: 1-hour pass at a launch price, once a day, for a limited time. Notes are always free.</span></p>
+  <a class="btn play d" href="https://play.google.com/store/apps/details?id=com.bareun.mwohae"><span class="ko">Google Play에서 받기</span><span class="en">Get it on Google Play</span></a>
+</div>
+
+<footer><div class="wrap">
+  <div>Made by <b>Bareun Company</b> · <span class="ko">만 19세 이상(해외 18세 이상) 성인 전용</span><span class="en">Adults only (19+ in Korea, 18+ elsewhere)</span></div>
+  <div><a href="https://wind3025-dotcom.github.io/bareun-apps/privacy/mwohae.html"><span class="ko">개인정보처리방침</span><span class="en">Privacy</span></a> · <a href="https://wind3025-dotcom.github.io/bareun-apps/terms/mwohae.html"><span class="ko">이용약관</span><span class="en">Terms</span></a> · <a href="https://wind3025-dotcom.github.io/bareun-apps/terms/mwohae-location.html"><span class="ko">위치기반서비스 이용약관</span><span class="en">Location terms</span></a></div>
+  <div class="biz" style="flex-basis:100%;font-size:12px;line-height:1.7">상호: 바른 · 대표: 김학래 · 사업자등록번호: 372-15-01761 · 주소: 인천광역시 남동구 논현고잔로88번길 23, 1층 · 고객문의: wind3025@gmail.com</div>
+</div></footer>
+
+<script src="art.js"></script>
+<script>
+(function () {
+  const OPEN = new Date("2026-12-21T00:00:00+09:00");
+  const T = {
+    strip: { ko: "쪽지 무제한 무료 <b>✦</b> 본인인증 + 운영자 승인 <b>✦</b> 가짜 회원 0명 <b>✦</b> 반경 1~30km <b>✦</b> 18개 언어 번역 <b>✦</b> 솔크 탈출 1순위 <b>✦</b> ", en: "Unlimited free notes <b>✦</b> ID check + manual approval <b>✦</b> Zero fake members <b>✦</b> 1-30km radius <b>✦</b> Chat translation <b>✦</b> " },
+    feat: [
+      { big: 1, ic: { eyes: "wow", mouth: "big", props: ["sparks"] }, ko: ["쪽지 무제한 무료", "개수 제한 없음. 결제하라고 막지 않아요. 심심하면 그냥 보내요. 이건 진짜 미친 혜택."], en: ["Unlimited free notes", "No caps, no paywall on messages. Bored? Just send one."] },
+      { ic: { eyes: "happy", mouth: "smile", props: ["phone"] }, ko: ["지금 접속한 동네 사람", "내 주변 1~30km, 내 동네, 전체. 지금 켜져 있는 사람만 보여요."], en: ["Who's online nearby", "Near me 1-30km, my area, or everyone. Only people online now."] },
+      { ic: { eyes: "wink", mouth: "smile" }, ko: ["사진은 카메라로만", "갤러리·인터넷 사진은 못 올려요. 흐리거나 얼굴이 안 보이면 앱이 바로 다시 찍게 해요."], en: ["Camera-only photos", "No gallery or internet pics. Blurry or no face? The app asks for a retake."] },
+      { ic: { eyes: "happy", mouth: "o", props: ["heart"] }, ko: ["본인인증 + 운영자 승인", "휴대폰 본인인증 후, 운영자가 한 명 한 명 직접 보고 승인해요. 가짜 회원 0명."], en: ["ID check + manual approval", "Phone ID check, then a real person approves every member. Zero fake members."] },
+      { ic: { eyes: "lol", mouth: "big", props: ["cheers"] }, ko: ["포차 테이블에서 대화", "채팅방에 들어가면 포차 테이블에 마주 앉은 느낌. 귀여운 이모티콘도 잔뜩."], en: ["Pub-table chats", "Chats feel like sitting face to face at a cozy pub table. Cute stickers included."] },
+      { big: 1, ic: { eyes: "wow", mouth: "o", props: ["sparks"] }, ko: ["외국인 친구도 OK", "쪽지가 외국어로 오면 '번역' 한 번. 앱 화면은 18개 언어로 나와요."], en: ["Talk across languages", "Tap Translate on any foreign note. The app speaks 18 languages."] },
+      { ic: { eyes: "happy", mouth: "big", props: ["hearts"] }, ko: ["오픈 기념 990원", "사진 보는 1시간 이용권을 990원에. 하루 한 번, 기간 한정! 쪽지는 원래 공짜."], en: ["Launch special", "A 1-hour photo pass at a launch price, once a day. Notes are always free."] },
+    ],
+    chat: [
+      ["sys", "30세등산녀 · 1.2km", "hiker30 · 1.2km"],
+      ["l", "크리스마스에 뭐해? 🎄", "Got Christmas plans? 🎄"],
+      ["r", "아직 계획 없음 ㅠ 넷플 각", "Nothing yet lol, Netflix probably"],
+      ["l", "나도 ㅋㅋ 우리 솔크 탈출할래?", "Same haha. Wanna skip the solo Christmas?"],
+      ["r", "오 좋아! 어디서?", "Sure! Where?"],
+      ["l", "동네 포차 어때? 번호 공유할까?", "Pub down the street? Swap numbers?"],
+      ["sys", "딸깍! 연락처를 주고받았어요", "Click! Contacts swapped"],
+      ["l", "전화해~ ♥", "Call me~ ♥"],
+    ],
+    shots: ["1-start", "2-online", "3-profile", "4-chat", "5-myhome", "6-stickers"],
+    count: { ko: (d, h) => `오픈까지 <b>${d}일 ${h}시간</b>`, en: (d, h) => `Opens in <b>${d}d ${h}h</b>`, open: { ko: "지금 열려 있어요! 🎄", en: "Open now! 🎄" } },
+  };
+  let L = localStorage.getItem("mwohae.site.l") || ((navigator.language || "").toLowerCase().startsWith("ko") ? "ko" : "en");
+  const paint = () => {
+    document.body.dataset.l = L; document.documentElement.lang = L;
+    document.querySelectorAll("[data-set]").forEach(b => b.classList.toggle("on", b.dataset.set === L));
+    document.getElementById("strip").innerHTML = T.strip[L].repeat(6);
+    document.getElementById("feat").innerHTML = T.feat.map((f, i) => `<div class="f ${f.big ? "big" : ""}"><span class="no d">0${i + 1}</span><div class="ic">${Art.mascot(Object.assign({ tint: i % 2 ? "f" : "m" }, f.ic))}</div><h3 class="d">${f[L][0]}</h3><p>${f[L][1]}</p></div>`).join("");
+    document.getElementById("shots").innerHTML = T.shots.map(s => `<img loading="lazy" src="img/${L}-${s}.jpg" alt="">`).join("");
+    document.getElementById("shot0").src = `img/${L}-2-online.jpg`;
+    const chat = document.getElementById("chat");
+    chat.innerHTML = T.chat.map(([k, ko, en]) => `<div class="msg ${k}">${L === "ko" ? ko : en}</div>`).join("");
+    const ms = [...chat.children]; ms.forEach((m, i) => setTimeout(() => m.classList.add("show"), 400 + i * 650));
+    tick();
+  };
+  const tick = () => {
+    const ms = OPEN - Date.now(), el = document.getElementById("count");
+    el.innerHTML = ms <= 0 ? T.count.open[L] : T.count[L](Math.floor(ms / 864e5), Math.floor(ms / 36e5) % 24);
+  };
+  document.querySelectorAll("[data-set]").forEach(b => b.onclick = () => { L = b.dataset.set; localStorage.setItem("mwohae.site.l", L); paint(); });
+  document.getElementById("scene").innerHTML = Art.pochaScene();
+  document.querySelectorAll(".ic svg").forEach(s => { s.setAttribute("width", "56"); s.setAttribute("height", "56"); });
+  paint(); setInterval(tick, 60000);
+  document.querySelectorAll(".ic svg").forEach(s => { s.setAttribute("width", "56"); s.setAttribute("height", "56"); });
+})();
+</script>
+</body>
+</html>
