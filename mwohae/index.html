@@ -200,8 +200,8 @@ footer b { color: var(--ink); letter-spacing: 1px; }
     tick();
   };
   const tick = () => {
-    const ms = OPEN - Date.now(), el = document.getElementById("count");
-    el.innerHTML = ms <= 0 ? T.count.open[L] : T.count[L](Math.floor(ms / 864e5), Math.floor(ms / 36e5) % 24);
+    const el = document.getElementById("count");
+    el.innerHTML = L === "ko" ? "출시 날짜는 곧 알려드릴게요" : "Launch date coming soon"; // 12-10 날짜 미정: 카운트다운 끔
   };
   document.querySelectorAll("[data-set]").forEach(b => b.onclick = () => { L = b.dataset.set; localStorage.setItem("mwohae.site.l", L); paint(); });
   document.getElementById("scene").innerHTML = Art.pochaScene();
