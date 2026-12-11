@@ -184,7 +184,9 @@ if ($pick) {
 }
 # 3. 바탕화면 아이콘
 $name = '뭐해 주문접수'
-$carg = "--kiosk-printing --app=$URL"
+# 크롬이 이미 켜져 있어도 출력 설정이 먹도록, 주문접수 전용 크롬(따로 된 프로필)으로 띄워요
+$prof = "$env:LocalAppData\MwohaeOrders"
+$carg = "--user-data-dir=`"$prof`" --no-first-run --no-default-browser-check --kiosk-printing --app=$URL"
 $desk = [Environment]::GetFolderPath('Desktop')
 $ws = New-Object -ComObject WScript.Shell
 if (!$dry) { $s = $ws.CreateShortcut("$desk\$name.lnk"); $s.TargetPath = $br.exe; $s.Arguments = $carg; $s.IconLocation = "$($br.exe),0"; $s.Save() }
@@ -204,7 +206,7 @@ Say '설정 끝! 이제 주문접수 화면을 열어요.' Magenta
 Say '휴대폰 뭐해 앱 > 내 정보 > 가게 > 주문접수 PC 연결 의 8자리 코드를 넣고 [주문 받기 시작]을 누르면 돼요.'
 Say '화면 위 [테스트 출력]으로 영수증이 잘 나오는지 꼭 확인해 주세요.'
 if ($br.n -eq '크롬') { Say '(크롬에 "조직에서 관리" 표시가 보일 수 있어요. 영수증 프린터를 정해 둔 것이라 괜찮아요)' DarkGray }
-if (!$dry) { Start-Process $br.exe "--kiosk-printing --app=__OPEN__" }
+if (!$dry) { Start-Process $br.exe "--user-data-dir=`"$prof`" --no-first-run --no-default-browser-check --kiosk-printing --app=__OPEN__" }
 Say ''; Say '이 창은 15초 뒤에 저절로 닫혀요.' DarkGray; if (!$dry) { Start-Sleep 15 }
 
 </script>
