@@ -84,6 +84,13 @@
   const $ = (q) => document.querySelector(q), esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const won = (n) => (+n || 0).toLocaleString("ko-KR") + "원", ph = (p) => String(p || "").replace(/^(02|050\d|0\d{2})(\d{3,4})(\d{4})$/, "$1-$2-$3");
   const ST = { new: "입금 기다리는 중", paid: "입금 확인 · 조리", receipt: "현금영수증 발급", done: "완료", cancel: "취소" };
+  // 12-11 업종별: 주문서 / 예약확인증 / 견적요청서
+  const KO = (o) => o.kind || "order";
+  const STK = { reserve: { new: "확정 대기", paid: "예약 확정", receipt: "예약 확정", done: "방문 완료", cancel: "취소" }, quote: { new: "요청 접수", paid: "상담 확정", receipt: "상담 확정", done: "완료", cancel: "취소" } };
+  const stL = (o) => KO(o) === "order" ? ST[o.status] : STK[KO(o)][o.status];
+  const DW = "일월화수목금토";
+  const dt = (s) => { if (!s) return ""; const d = new Date(s); return `${d.getMonth() + 1}/${d.getDate()}(${DW[d.getDay()]}) ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  const wayL = (o) => KO(o) === "reserve" ? "예약 " + dt(o.rsv_at) : KO(o) === "quote" ? (o.way === "onsite" ? "출장 견적" : "방문 상담") : (o.way === "delivery" ? "배달" : "포장");
   const TK = "mwohae.shopdev", PR = "mwohae.shopdev.printed";
   let firstDone = false, token = localStorage.getItem(TK), printed = new Set(JSON.parse(localStorage.getItem(PR) || "[]")), first = true, demoOrders = [], timer;
 
@@ -99,7 +106,10 @@
     if (fn === "mh_shop_dev_sales") return demoSales(a);
     if (fn === "mh_shop_dev_printed") { const o = demoOrders.find(x => x.id === a.p_id); if (o && !(o.log || []).some(l => l.s === "printed")) (o.log = o.log || []).push({ s: "printed", at: new Date().toISOString(), by: "pc" }); return null; }
   }
-  function demoNew() { const id = demoOrders.length + 1; demoOrders.push({ id, status: "new", created_at: new Date().toISOString(), way: "delivery", addr: "인하로 ○○아파트 10" + id + "동 1001호", contact: "01000000000", memo: "체험 주문이에요. 실제 주문이 아니에요", memo_rider: "문 앞에 두고 벨 눌러 주세요", no_spoon: true, review: true, review_event: "리뷰 쓰시면 음료 서비스!", buyer_nick: "체험손님" + id, cr: true, cr_type: "income", cr_no: "01000000000",
+  function demoNew() { const id = demoOrders.length + 1; const dk = (/[?&]kind=(reserve|quote)/.exec(location.search) || [])[1];   // 체험: ?kind=reserve / quote 로 예약·견적 양식 보기
+    if (dk) { demoOrders.push({ id, kind: dk, status: "new", created_at: new Date().toISOString(), way: dk === "quote" ? "onsite" : "visit", addr: dk === "quote" ? "인천 남동구 체험로 1" : null, contact: "01000000000", buyer_nick: "체험손님" + id,
+      rsv_at: new Date(Date.now() + 86400000).toISOString().slice(0, 11) + "02:00:00.000Z", people: dk === "reserve" ? 2 : null, memo: dk === "reserve" ? "앞머리는 짧게 해주세요 (체험)" : "욕실 타일 교체 견적 부탁드려요 (체험)",
+      items: dk === "reserve" ? [{ n: "여성 커트", p: 20000, q: 1 }] : [{ n: "타일 시공", p: 0, q: 1 }], fee: 0, sub: dk === "reserve" ? 20000 : 0, total: dk === "reserve" ? 20000 : 0 }); return; } demoOrders.push({ id, status: "new", created_at: new Date().toISOString(), way: "delivery", addr: "인하로 ○○아파트 10" + id + "동 1001호", contact: "01000000000", memo: "체험 주문이에요. 실제 주문이 아니에요", memo_rider: "문 앞에 두고 벨 눌러 주세요", no_spoon: true, review: true, review_event: "리뷰 쓰시면 음료 서비스!", buyer_nick: "체험손님" + id, cr: true, cr_type: "income", cr_no: "01000000000",
     items: [{ n: "야채곱창", p: 13000, q: 1 }, { n: "공기밥", p: 1000, q: 2 }], fee: 0, sub: 15000, total: 15000 }); }
 
   // 요청사항은 칸(테두리)으로 따로: 가게 요청 / 배달 요청 / 수저 / 리뷰 이벤트
@@ -112,6 +122,14 @@
     return r.length ? `<div class="line"></div>${r.join("")}` : "";
   }
   function receipt(o, shop) {
+    if (KO(o) !== "order") { const R = KO(o) === "reserve";
+      return `<div class="big">${esc(shop)}</div><div class="sm" style="text-align:center">뭐해 ${R ? "예약확인증" : "견적요청서"} #${o.id} · 신청 ${new Date(o.created_at).toLocaleString("ko-KR")}</div><div class="line"></div>
+      ${R ? `<div class="big">${esc(dt(o.rsv_at))}</div><div class="row"><span>인원</span><b>${o.people || 1}명</b></div>` : `<div class="big">${o.way === "onsite" ? "출장 견적" : "방문 상담"}</div>${o.rsv_at ? `<div class="row"><span>희망일</span><b>${esc(dt(o.rsv_at).split(" ")[0])}</b></div>` : ""}`}
+      ${o.addr ? `<div class="addr">${esc(o.addr)}</div>` : ""}
+      <div class="row"><span>연락처</span><b>${esc(ph(o.contact))}</b></div><div class="row"><span>닉네임</span><b>${esc(o.buyer_nick)}</b></div>
+      ${(o.items || []).length ? `<div class="line"></div>${o.items.map(x => `<div class="row"><span>${esc(x.n)}${x.q > 1 ? " x" + x.q : ""}</span><span>${x.p ? won(x.p * x.q) : ""}</span></div>`).join("")}${o.total ? `<div class="row"><span>예상 금액</span><b>${won(o.total)}</b></div>` : ""}` : ""}
+      ${o.memo ? `<div class="line"></div><div class="rq"><span class="k">${R ? "요청사항" : "견적 내용"}</span>${esc(o.memo)}</div>` : ""}
+      <div class="line"></div><div class="row"><span>상태</span><b>${stL(o)}</b></div><div class="sm" style="text-align:center">수수료 0원 · 뭐해</div>`; }
     return `<div class="big">${esc(shop)}</div><div class="sm" style="text-align:center">뭐해 주문 #${o.id} · ${new Date(o.created_at).toLocaleString("ko-KR")}</div><div class="line"></div>
       <div class="big">${o.way === "delivery" ? "배달" : "포장"}</div>${o.addr ? `<div class="addr">${esc(o.addr)}</div>` : ""}
       <div class="row"><span>연락처</span><b>${esc(ph(o.contact))}</b></div><div class="row"><span>입금자명</span><b>${esc(o.buyer_nick)}</b></div>
@@ -148,19 +166,19 @@
     if (!L.find(o => o.id === sel)) sel = (act[0] || L[0]).id;
     const o = L.find(x => x.id === sel);
     $("#list").innerHTML = `<aside class="ol">${L.map(x => `<div class="row ${x.id === sel ? "on" : ""} ${x.status === "new" ? "isnew" : ""} ${x.status === "done" || x.status === "cancel" ? "dim" : ""} ${freshIds.includes(x.id) ? "flash" : ""}" data-sel="${x.id}">
-        <div class="r1"><b>#${x.id} ${x.way === "delivery" ? "배달" : "포장"}</b><span class="st s-${x.status}">${ST[x.status]}</span></div>
+        <div class="r1"><b>#${x.id} ${esc(wayL(x))}</b><span class="st s-${x.status}">${stL(x)}</span></div>
         <div class="r2"><span>${tm(x.created_at)} · ${esc(x.buyer_nick)}</span><b>${won(x.total)}</b></div></div>`).join("")}</aside>
       <section class="od">
-        <div class="h"><span class="no">#${o.id} ${o.way === "delivery" ? "배달" : "포장"}</span><span class="st s-${o.status}">${ST[o.status]}</span><span class="t">${tm(o.created_at)}</span></div>
+        <div class="h"><span class="no">#${o.id} ${esc(wayL(o))}${KO(o) === "reserve" ? ` · ${o.people || 1}명` : ""}</span><span class="st s-${o.status}">${stL(o)}</span><span class="t">${tm(o.created_at)}</span></div>
         ${o.addr ? `<div class="addr">${esc(o.addr)}</div>` : ""}
-        <div class="who">📞 ${esc(ph(o.contact))} <span class="sep">·</span> 입금자명 <b>${esc(o.buyer_nick)}</b></div>
-        ${[o.memo ? `<div class="memo"><span class="k">가게 요청</span>${esc(o.memo)}</div>` : "", o.memo_rider ? `<div class="memo"><span class="k">배달 요청</span>${esc(o.memo_rider)}</div>` : "",
+        <div class="who">📞 ${esc(ph(o.contact))} <span class="sep">·</span> ${KO(o) === "order" ? "입금자명" : "닉네임"} <b>${esc(o.buyer_nick)}</b></div>
+        ${[o.memo ? `<div class="memo"><span class="k">${KO(o) === "order" ? "가게 요청" : KO(o) === "reserve" ? "요청사항" : "견적 내용"}</span>${esc(o.memo)}</div>` : "", o.memo_rider ? `<div class="memo"><span class="k">배달 요청</span>${esc(o.memo_rider)}</div>` : "",
           o.no_spoon ? `<div class="memo"><span class="k">수저·포크</span>빼 주세요</div>` : "", o.review ? `<div class="memo rv"><span class="k">⭐ 리뷰 이벤트 참여</span>${esc(o.review_event || "")}</div>` : ""].join("")}
-        <div class="items">${o.items.map(x => `<div class="it"><span>${esc(x.n)} <b>× ${x.q}</b></span><span>${won((x.p || 0) * x.q)}</span></div>`).join("")}
+        <div class="items">${o.items.map(x => `<div class="it"><span>${esc(x.n)} <b>× ${x.q}</b></span><span>${x.p || KO(o) === "order" ? won((x.p || 0) * x.q) : ""}</span></div>`).join("")}
           ${o.fee ? `<div class="it fee"><span>배달비</span><span>${won(o.fee)}</span></div>` : ""}</div>
-        <div class="tot"><span>합계</span><b>${won(o.total)}</b></div>
+        ${KO(o) === "order" || o.total ? `<div class="tot"><span>${KO(o) === "order" ? "합계" : "예상 금액"}</span><b>${won(o.total)}</b></div>` : ""}
         ${o.cr ? `<div class="cr">현금영수증 ${o.cr_type === "biz" ? "지출증빙" : "소득공제"} ${esc(ph(o.cr_no))}</div>` : ""}
-        <div class="btns"><button data-p="${o.id}">🖨 다시 출력</button>${o.status === "new" ? `<button class="sig" data-s="paid" data-i="${o.id}">입금 확인</button>` : o.status === "paid" ? (o.cr ? `<button class="sig" data-s="receipt" data-i="${o.id}">현금영수증 발급 완료</button>` : `<button class="sig" data-s="done" data-i="${o.id}">완료</button>`) : o.status === "receipt" ? `<button class="sig" data-s="done" data-i="${o.id}">완료</button>` : ""}${o.status === "new" || o.status === "paid" ? `<button data-s="cancel" data-i="${o.id}">취소</button>` : ""}</div>
+        <div class="btns"><button data-p="${o.id}">🖨 다시 출력</button>${KO(o) !== "order" ? (o.status === "new" ? `<button class="sig" data-s="paid" data-i="${o.id}">${KO(o) === "reserve" ? "예약 확정" : "상담 확정"}</button><button data-s="cancel" data-i="${o.id}">거절</button>` : o.status === "paid" ? `<button class="sig" data-s="done" data-i="${o.id}">${KO(o) === "reserve" ? "방문 완료" : "완료"}</button><button data-s="cancel" data-i="${o.id}">취소</button>` : "") : ""}${KO(o) !== "order" ? "" : o.status === "new" ? `<button class="sig" data-s="paid" data-i="${o.id}">입금 확인</button>` : o.status === "paid" ? (o.cr ? `<button class="sig" data-s="receipt" data-i="${o.id}">현금영수증 발급 완료</button>` : `<button class="sig" data-s="done" data-i="${o.id}">완료</button>`) : o.status === "receipt" ? `<button class="sig" data-s="done" data-i="${o.id}">완료</button>` : ""}${KO(o) === "order" && (o.status === "new" || o.status === "paid") ? `<button data-s="cancel" data-i="${o.id}">취소</button>` : ""}</div>
       </section>`;
     document.querySelectorAll("[data-sel]").forEach(d => d.onclick = () => { sel = +d.dataset.sel; render(); });
     document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => doPrint(L.find(x => x.id === +b.dataset.p), lastShop));
