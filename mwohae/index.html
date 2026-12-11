@@ -140,6 +140,18 @@ section { padding: 70px 0; }
 .tbtn { display: inline-flex; justify-content: center; align-items: center; gap: 8px; text-decoration: none; border-radius: 12px; padding: 12px 16px; font-size: 17px; background: var(--on); color: #06210f; box-shadow: 0 8px 24px rgba(61,255,143,.3); }
 .tbtn.alt { background: var(--sky); color: #04202e; box-shadow: 0 8px 24px rgba(94,200,255,.3); }
 .tbtn.play { background: #fff; color: #111; }
+.tflow { max-width: 560px; margin: 0 auto; background: var(--card); border: 2px solid var(--on); border-radius: 24px; padding: 26px; box-shadow: 0 0 40px rgba(61,255,143,.18); text-align: center; }
+.tprog { display: flex; gap: 8px; justify-content: center; margin-bottom: 14px; }
+.tprog i { width: 60px; height: 6px; border-radius: 99px; background: var(--edge); }
+.tprog i.on { background: var(--on); box-shadow: 0 0 10px var(--on); }
+.tcur .n { color: var(--on); font-size: 15px; }
+.tcur b { display: block; font-size: 28px; margin: 4px 0 6px; }
+.tcur p { color: var(--dim); margin: 0 0 16px; }
+.tbtn.big { font-size: 20px; padding: 16px 26px; width: 100%; animation: pulse 1.8s infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 10px rgba(61,255,143,0); transform: scale(1.02); } }
+.trow { display: flex; justify-content: space-between; margin-top: 12px; }
+.tlink { background: none; border: 0; color: var(--dim); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
+.tdone { font-size: 44px; }
 .tnote { color: var(--dim); font-size: 14px; margin-top: 16px; }
 .btn.tst { border: 2px solid var(--on); color: var(--on); padding: 12px 18px; font-size: 16px; }
 @media (max-width: 860px) { .tsteps { grid-template-columns: 1fr; } }
@@ -221,10 +233,15 @@ footer b { color: var(--ink); letter-spacing: 1px; }
 <section class="tester" id="tester"><div class="wrap">
   <h2 class="sec-t d reveal"><span class="ko">베타 <em>테스터</em>가 되어 주세요</span><span class="en">Become a <em>beta tester</em></span></h2>
   <p class="sec-s reveal"><span class="ko">Google Play 비공개 테스트로 먼저 써 보는 방법이에요. 출시 전에 꼭 필요한 과정이라, 참여해 주시면 정말 큰 힘이 돼요.</span><span class="en">Try it early through the Google Play closed test. It's a required step before launch, so your help means a lot.</span></p>
-  <div class="tsteps reveal">
-    <div class="tstep"><span class="n d">STEP 1</span><b class="d"><span class="ko">테스터 그룹 가입</span><span class="en">Join the tester group</span></b><p><span class="ko">폰에서 쓰는 구글 계정으로 그룹에 가입해요. '그룹 가입' 버튼만 누르면 돼요.</span><span class="en">Join with the Google account you use on your phone. Just tap 'Join group'.</span></p><a class="tbtn d" href="https://groups.google.com/g/skytowerstack-testers" target="_blank" rel="noopener"><span class="ko">그룹 가입하기</span><span class="en">Join group</span></a></div>
-    <div class="tstep"><span class="n d">STEP 2</span><b class="d"><span class="ko">테스터 참여</span><span class="en">Become a tester</span></b><p><span class="ko">같은 계정으로 열고 '테스터 되기'를 눌러요. 그룹 가입 뒤 몇 분 걸릴 수 있어요.</span><span class="en">Open with the same account and tap 'Become a tester'. It can take a few minutes after joining.</span></p><a class="tbtn alt d" href="https://play.google.com/apps/testing/com.bareun.mwohae" target="_blank" rel="noopener"><span class="ko">테스터 되기</span><span class="en">Become a tester</span></a></div>
-    <div class="tstep"><span class="n d">STEP 3</span><b class="d"><span class="ko">Play 스토어에서 설치</span><span class="en">Install from Google Play</span></b><p><span class="ko">플레이 스토어에서 설치하고 하루 한 번 열어 주세요. 14일 동안 지우지 말아 주세요!</span><span class="en">Install from Google Play and open it once a day. Please keep it for 14 days!</span></p><a class="tbtn play d" href="https://play.google.com/store/apps/details?id=com.bareun.mwohae" target="_blank" rel="noopener"><span class="ko">Play 스토어 열기</span><span class="en">Open Google Play</span></a></div>
+  <div class="tflow reveal" id="tflow">
+    <div class="tprog"><i data-s="1"></i><i data-s="2"></i><i data-s="3"></i></div>
+    <div class="tcur">
+      <span class="n d" id="tN"></span>
+      <b class="d" id="tT"></b>
+      <p id="tD"></p>
+      <a class="tbtn big d" id="tGo" target="_blank" rel="noopener"></a>
+      <div class="trow"><button id="tBack" class="tlink"></button><button id="tSkip" class="tlink"></button></div>
+    </div>
   </div>
   <p class="tnote reveal"><span class="ko">테스트 버전은 쪽지 위주 기본판이에요. 위의 '체험판 받기'는 전체 화면을 예시로 둘러보는 버전이고, 테스터로는 세지지 않아요. 둘 다 깔아도 괜찮아요.</span><span class="en">The test build is the core messaging version. The 'Get the demo' APK above is a sample-data tour and doesn't count as testing. You can install both.</span></p>
 </div></section>
@@ -335,8 +352,28 @@ footer b { color: var(--ink); letter-spacing: 1px; }
   row("row1", PH); row("row2", PH2);
   const ims = [...document.querySelectorAll("#phone img")]; let k = 0;
   setInterval(() => { ims[k].classList.remove("on"); k = (k + 1) % ims.length; ims[k].classList.add("on"); }, 2800);
-  document.querySelectorAll("[data-set]").forEach(b => b.onclick = () => { L = b.dataset.set; localStorage.setItem("mwohae.site.l", L); paint(); });
-  paint();
+  // 베타 테스터: 버튼 하나로 차례대로 (구글이 본인이 직접 누르게 해서 완전 자동은 불가). 새 창 다녀오면 다음 단계로
+  const TS = [
+    { url: "https://groups.google.com/g/skytowerstack-testers", ko: ["테스터 그룹 가입", "폰에서 쓰는 구글 계정으로 열리는지 확인하고, '그룹 가입'을 눌러 주세요. 누르고 이 화면으로 돌아오면 다음 단계가 나와요.", "그룹 가입하러 가기"], en: ["Join the tester group", "Make sure it opens with the Google account on your phone, then tap 'Join group'. Come back here for the next step.", "Join the group"] },
+    { url: "https://play.google.com/apps/testing/com.bareun.mwohae", ko: ["테스터 되기", "같은 계정으로 '테스터 되기'를 눌러 주세요. '그룹에 없다'고 나오면 1~2분 뒤 다시 눌러 주세요.", "테스터 되기 누르러 가기"], en: ["Become a tester", "Tap 'Become a tester' with the same account. If it says you're not in the group, try again in a minute.", "Become a tester"] },
+    { url: "https://play.google.com/store/apps/details?id=com.bareun.mwohae", ko: ["Play 스토어에서 설치", "설치하고 하루 한 번 열어 주세요. 14일 동안 지우지 말아 주세요!", "설치하러 가기"], en: ["Install from Google Play", "Install it and open it once a day. Please keep it for 14 days!", "Install"] },
+  ];
+  let tStep = Math.min(3, +localStorage.getItem("mwohae.site.ts") || 0), tAway = false;
+  const tPaint = () => {
+    document.querySelectorAll(".tprog i").forEach((el, i) => el.classList.toggle("on", i < tStep || (i === tStep && tStep < 3)));
+    const go = document.getElementById("tGo");
+    if (tStep >= 3) { document.getElementById("tN").textContent = "🎉"; document.getElementById("tT").textContent = L === "ko" ? "테스터 참여 완료!" : "You're in!"; document.getElementById("tD").textContent = L === "ko" ? "고마워요! 14일 동안 하루 한 번만 열어 주시면 돼요." : "Thank you! Just open it once a day for 14 days."; go.textContent = L === "ko" ? "Play 스토어 다시 열기" : "Open Google Play again"; go.href = TS[2].url; }
+    else { const t = TS[tStep][L]; document.getElementById("tN").textContent = "STEP " + (tStep + 1) + " / 3"; document.getElementById("tT").textContent = t[0]; document.getElementById("tD").textContent = t[1]; go.textContent = t[2]; go.href = TS[tStep].url; }
+    document.getElementById("tBack").textContent = tStep > 0 ? (L === "ko" ? "← 이전 단계" : "← Back") : ""; document.getElementById("tSkip").textContent = tStep < 3 ? (L === "ko" ? "이미 했어요 →" : "Already done →") : (L === "ko" ? "처음부터" : "Start over");
+  };
+  const tSet = (n) => { tStep = Math.max(0, Math.min(3, n)); localStorage.setItem("mwohae.site.ts", tStep); tPaint(); };
+  document.getElementById("tGo").addEventListener("click", () => { tAway = true; });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && tAway) { tAway = false; if (tStep < 3) setTimeout(() => tSet(tStep + 1), 400); } });
+  window.addEventListener("focus", () => { if (tAway) { tAway = false; if (tStep < 3) setTimeout(() => tSet(tStep + 1), 400); } });
+  document.getElementById("tBack").onclick = () => tSet(tStep - 1);
+  document.getElementById("tSkip").onclick = () => tSet(tStep < 3 ? tStep + 1 : 0);
+  document.querySelectorAll("[data-set]").forEach(b => b.onclick = () => { L = b.dataset.set; localStorage.setItem("mwohae.site.l", L); paint(); tPaint(); });
+  paint(); tPaint();
 })();
 </script>
 </body>
