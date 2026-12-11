@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>뭐해 주문접수</title>
+<link rel="icon" href="mwohae.ico"><link rel="apple-touch-icon" href="mwohae-192.png">
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
 <style>
@@ -57,7 +58,7 @@
 </style></head>
 <body>
 <header><h1>🧾 뭐해 주문접수</h1><span class="shop" id="shop"></span><span class="grow"></span><span class="pill" id="live">연결 중…</span>
-  <label style="font-size:13px"><input type="checkbox" id="auto" checked> 자동 출력</label><button id="svBtn">📅 매출</button><button id="test">테스트 출력</button><button id="out">연결 끊기</button></header>
+  <label style="font-size:13px" id="autoL" title="새 주문 자동 출력은 사장님 플러스 기능이에요"><input type="checkbox" id="auto" checked> 자동 출력</label><button id="svBtn">📅 매출</button><button id="test">테스트 출력</button><button id="out">연결 끊기</button></header>
 <div id="pairBox" class="pair" style="display:none">
   <h2 style="margin-top:0">가게 PC 연결</h2>
   <p class="help">뭐해 앱 → <b>내 정보 → 가게 홍보 → 🖨 주문접수 PC 연결</b>을 누르면 나오는 8자리 코드를 입력하세요. (10분 안에)</p>
@@ -83,6 +84,7 @@
   const sb = DEMO ? null : window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: false } });
   const $ = (q) => document.querySelector(q), esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const won = (n) => (+n || 0).toLocaleString("ko-KR") + "원", ph = (p) => String(p || "").replace(/^(02|050\d|0\d{2})(\d{3,4})(\d{4})$/, "$1-$2-$3");
+  const phm = (p) => { const d = String(p || "").replace(/\D/g, ""); return d.length >= 8 ? d.slice(0, 3) + "-****-" + d.slice(-4) : String(p || ""); };   // 12-11 종이 영수증은 번호 가운데 가림 (버려진 영수증으로 번호 새는 것 막기)
   const ST = { new: "입금 기다리는 중", paid: "입금 확인 · 조리", receipt: "현금영수증 발급", done: "완료", cancel: "취소" };
   // 12-11 업종별: 주문서 / 예약확인증 / 견적요청서
   const KO = (o) => o.kind || "order";
@@ -91,7 +93,8 @@
   const DW = "일월화수목금토";
   const dt = (s) => { if (!s) return ""; const d = new Date(s); return `${d.getMonth() + 1}/${d.getDate()}(${DW[d.getDay()]}) ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
   const wayL = (o) => KO(o) === "reserve" ? "예약 " + dt(o.rsv_at) : KO(o) === "quote" ? (o.way === "onsite" ? "출장 견적" : "방문 상담") : (o.way === "delivery" ? "배달" : "포장");
-  const TK = "mwohae.shopdev", PR = "mwohae.shopdev.printed";
+  const TK = "mwohae.shopdev", PR = "mwohae.shopdev.printed", PQ = "mwohae.shopdev.preq";
+  const preq = JSON.parse(localStorage.getItem(PQ) || "{}");   // 12-11 폰에서 누른 출력 요청 (주문별 마지막 요청 시각)
   let firstDone = false, token = localStorage.getItem(TK), printed = new Set(JSON.parse(localStorage.getItem(PR) || "[]")), first = true, demoOrders = [], timer;
 
   async function rpc(fn, args) {
@@ -126,19 +129,19 @@
       return `<div class="big">${esc(shop)}</div><div class="sm" style="text-align:center">뭐해 ${R ? "예약확인증" : "견적요청서"} #${o.id} · 신청 ${new Date(o.created_at).toLocaleString("ko-KR")}</div><div class="line"></div>
       ${R ? `<div class="big">${esc(dt(o.rsv_at))}</div><div class="row"><span>인원</span><b>${o.people || 1}명</b></div>` : `<div class="big">${o.way === "onsite" ? "출장 견적" : "방문 상담"}</div>${o.rsv_at ? `<div class="row"><span>희망일</span><b>${esc(dt(o.rsv_at).split(" ")[0])}</b></div>` : ""}`}
       ${o.addr ? `<div class="addr">${esc(o.addr)}</div>` : ""}
-      <div class="row"><span>연락처</span><b>${esc(ph(o.contact))}</b></div><div class="row"><span>닉네임</span><b>${esc(o.buyer_nick)}</b></div>
+      <div class="row"><span>연락처</span><b>${esc(phm(o.contact))}</b></div><div class="row"><span>닉네임</span><b>${esc(o.buyer_nick)}</b></div>
       ${(o.items || []).length ? `<div class="line"></div>${o.items.map(x => `<div class="row"><span>${esc(x.n)}${x.q > 1 ? " x" + x.q : ""}</span><span>${x.p ? won(x.p * x.q) : ""}</span></div>`).join("")}${o.total ? `<div class="row"><span>예상 금액</span><b>${won(o.total)}</b></div>` : ""}` : ""}
       ${o.memo ? `<div class="line"></div><div class="rq"><span class="k">${R ? "요청사항" : "견적 내용"}</span>${esc(o.memo)}</div>` : ""}
       <div class="line"></div><div class="row"><span>상태</span><b>${stL(o)}</b></div><div class="sm" style="text-align:center">수수료 0원 · 뭐해</div>`; }
     return `<div class="big">${esc(shop)}</div><div class="sm" style="text-align:center">뭐해 주문 #${o.id} · ${new Date(o.created_at).toLocaleString("ko-KR")}</div><div class="line"></div>
       <div class="big">${o.way === "delivery" ? "배달" : "포장"}</div>${o.addr ? `<div class="addr">${esc(o.addr)}</div>` : ""}
-      <div class="row"><span>연락처</span><b>${esc(ph(o.contact))}</b></div><div class="row"><span>입금자명</span><b>${esc(o.buyer_nick)}</b></div>
+      <div class="row"><span>연락처</span><b>${esc(phm(o.contact))}</b></div><div class="row"><span>입금자명</span><b>${esc(o.buyer_nick)}</b></div>
       ${reqBlock(o)}<div class="line"></div>
       ${o.items.map(x => `<div class="row"><span>${esc(x.n)} x${x.q}</span><span>${won((x.p || 0) * x.q)}</span></div>`).join("")}
       ${o.fee ? `<div class="row"><span>배달비</span><span>${won(o.fee)}</span></div>` : ""}<div class="line"></div>
       <div class="row" style="font-size:14pt;font-weight:900"><span>합계</span><span>${won(o.total)}</span></div>
       <div class="row"><span>결제</span><b>${o.status === "new" ? "결제 전 (입금 확인 필요)" : "결제 완료"}</b></div>
-      ${o.cr ? `<div class="sm">현금영수증 ${o.cr_type === "biz" ? "지출증빙" : "소득공제"} ${esc(ph(o.cr_no))}</div>` : ""}<div class="line"></div><div class="sm" style="text-align:center">주문 수수료 0원 · 뭐해</div>`;
+      ${o.cr ? `<div class="sm">현금영수증 ${o.cr_type === "biz" ? "지출증빙" : "소득공제"} ${esc(o.cr_type === "biz" ? ph(o.cr_no) : phm(o.cr_no))}</div>` : ""}<div class="line"></div><div class="sm" style="text-align:center">주문 수수료 0원 · 뭐해</div>`;
   }
   function doPrint(o, shop) { $("#print").innerHTML = receipt(o, shop); setTimeout(() => window.print(), 50); }
   function beep() { try { const a = new (window.AudioContext || window.webkitAudioContext)(); [0, .25, .5].forEach(t => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.3, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + t + .2); o.start(a.currentTime + t); o.stop(a.currentTime + t + .22); });
@@ -189,6 +192,9 @@
       const r = await rpc("mh_shop_dev_orders", { p_token: token });
       $("#shop").textContent = r.shop_name || ""; $("#live").textContent = "연결됨 · " + new Date().toLocaleTimeString("ko-KR"); $("#live").className = "pill on";
       const L = r.orders || [], fresh = L.filter(o => !printed.has(o.id) && o.status !== "cancel");
+      for (const o of L) if (o.print_req_at && preq[o.id] !== o.print_req_at) { const was = preq[o.id]; preq[o.id] = o.print_req_at; if (was !== undefined || Date.now() - Date.parse(o.print_req_at) < 120000) { doPrint(o, r.shop_name); await new Promise(z => setTimeout(z, 1500)); } }
+      localStorage.setItem(PQ, JSON.stringify(Object.fromEntries(Object.entries(preq).slice(-300))));
+      { const pl = r.plus !== false, a = $("#auto"); a.disabled = !pl; if (!pl) a.checked = false; $("#autoL").lastChild.textContent = pl ? " 자동 출력" : " 자동 출력 (사장님 플러스) · 폰에서 '영수증 출력'을 누르면 여기서 나와요"; }   // 12-11 새 주문 자동 출력 = 플러스, 일반은 폰에서 누르면 출력
       if (first) { first = false; L.forEach(o => printed.add(o.id)); } // 처음 켰을 때 이전 주문은 다시 안 뽑음
       else if (fresh.length) { for (const o of fresh) { printed.add(o.id); if ($("#auto").checked) { doPrint(o, r.shop_name); rpc("mh_shop_dev_printed", { p_token: token, p_id: o.id }).catch(() => {}); await new Promise(res => setTimeout(res, 1500)); } } }
       localStorage.setItem(PR, JSON.stringify([...printed].slice(-500)));
@@ -273,8 +279,8 @@
     const url = location.origin + location.pathname;
     const bat = '@echo off\r\nset "F=%~f0"\r\npowershell -NoProfile -ExecutionPolicy Bypass -Command "$t=[IO.File]::ReadAllText($env:F,[Text.Encoding]::UTF8); iex ($t.Substring($t.IndexOf(\'#PS\'+\'START\')))"\r\nexit /b\r\n#PSSTART\r\n'
       + $("#setupPs").textContent.trim().replace("__URL__", url).replace("__OPEN__", url + ($("#code").value ? "?code=" + $("#code").value.replace(/[^A-Z0-9]/gi, "") : "")).replace(/\r?\n/g, "\r\n");
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bat], { type: 'application/octet-stream' })); a.download = 'mwohae_setup.bat'; a.click();
-    alertBox("받은 파일(mwohae_setup.bat)을 실행하세요. 크롬이 '위험할 수 있는 파일'이라고 하면 [유지], 'PC 보호' 창이 뜨면 [추가 정보] → [실행]을 누르면 돼요. 끝나면 주문접수 화면이 저절로 다시 열려요.");
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bat], { type: 'application/octet-stream' })); a.download = '뭐해_주문접수_설치.bat'; a.click();
+    alertBox("받은 파일(뭐해_주문접수_설치.bat)을 실행하세요. 크롬이 '위험할 수 있는 파일'이라고 하면 [유지], 'PC 보호' 창이 뜨면 [추가 정보] → [실행]을 누르면 돼요. 끝나면 주문접수 화면이 저절로 다시 열려요.");
   };
   $("#pairGo").onclick = async () => { $("#err").textContent = ""; try { const r = await rpc("mh_shop_pair_finish", { p_code: $("#code").value }); token = r.token; localStorage.setItem(TK, token); run(); } catch (e) { $("#err").textContent = String(e.message).includes("bad_code") ? "코드가 맞지 않거나 10분이 지났어요. 앱에서 새 코드를 받아 주세요." : "연결하지 못했어요: " + e.message; } };
   const testOrder = () => ({ id: 0, status: "paid", created_at: new Date().toISOString(), way: "delivery", addr: "테스트 주소 101동 1001호", contact: "01000000000", buyer_nick: "테스트", memo: "테스트 출력이에요. 이 종이가 나오면 설치 성공!", items: [{ n: "테스트 메뉴", p: 10000, q: 1 }], fee: 0, total: 10000 });
@@ -338,11 +344,14 @@ $prof = "$env:LocalAppData\MwohaeOrders"
 $carg = "--user-data-dir=`"$prof`" --no-first-run --no-default-browser-check --autoplay-policy=no-user-gesture-required --kiosk-printing --app=$URL"
 $desk = [Environment]::GetFolderPath('Desktop')
 $ws = New-Object -ComObject WScript.Shell
-if (!$dry) { $s = $ws.CreateShortcut("$desk\$name.lnk"); $s.TargetPath = $br.exe; $s.Arguments = $carg; $s.IconLocation = "$($br.exe),0"; $s.Save() }
+# 뭐해 아이콘 받아 두기 (못 받으면 브라우저 아이콘)
+$ico = "$prof\mwohae.ico"; $icl = "$($br.exe),0"
+if (!$dry) { try { New-Item -ItemType Directory -Force -Path $prof | Out-Null; Invoke-WebRequest -Uri (($URL -replace '[^/]*$', '') + 'mwohae.ico') -OutFile $ico -UseBasicParsing -TimeoutSec 15; if (Test-Path $ico) { $icl = "$ico,0" } } catch {} }
+if (!$dry) { $s = $ws.CreateShortcut("$desk\$name.lnk"); $s.TargetPath = $br.exe; $s.Arguments = $carg; $s.IconLocation = $icl; $s.Save() }
 Say "[3] 바탕화면에 '$name' 아이콘을 만들었어요" Green
 # 4. 켜질 때 자동 실행
 if (Ask '[4] 컴퓨터를 켜면 주문접수 화면도 자동으로 켜지게 할게요') {
-  if (!$dry) { $st = [Environment]::GetFolderPath('Startup'); $s = $ws.CreateShortcut("$st\$name.lnk"); $s.TargetPath = $br.exe; $s.Arguments = $carg; $s.Save() }
+  if (!$dry) { $st = [Environment]::GetFolderPath('Startup'); $s = $ws.CreateShortcut("$st\$name.lnk"); $s.TargetPath = $br.exe; $s.Arguments = $carg; $s.IconLocation = $icl; $s.Save() }
   Say '    → 켜질 때 자동 실행 설정 완료' Green
 }
 # 4-2. 주문이 오면 포스 화면 위로 주문접수 창을 올려 주는 도우미 (화면 없이 뒤에서 돌아요)
