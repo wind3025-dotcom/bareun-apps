@@ -131,6 +131,18 @@ section { padding: 70px 0; }
 .how > div::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--sig); color: #fff; font-family: "BHS", sans-serif; font-size: 22px; margin-bottom: 8px; }
 .how b { font-size: 18px; }
 .how p { margin: 6px 0 0; color: var(--dim); font-size: 15px; }
+.tester { background: linear-gradient(160deg, rgba(61,255,143,.08), rgba(94,200,255,.06)); border-top: 1px solid rgba(255,255,255,.06); border-bottom: 1px solid rgba(255,255,255,.06); }
+.tsteps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 10px; }
+.tstep { background: var(--card); border: 2px solid var(--edge); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 8px; }
+.tstep .n { font-size: 15px; color: var(--on); }
+.tstep b { font-size: 21px; }
+.tstep p { margin: 0; color: var(--dim); font-size: 15px; flex: 1; }
+.tbtn { display: inline-flex; justify-content: center; align-items: center; gap: 8px; text-decoration: none; border-radius: 12px; padding: 12px 16px; font-size: 17px; background: var(--on); color: #06210f; box-shadow: 0 8px 24px rgba(61,255,143,.3); }
+.tbtn.alt { background: var(--sky); color: #04202e; box-shadow: 0 8px 24px rgba(94,200,255,.3); }
+.tbtn.play { background: #fff; color: #111; }
+.tnote { color: var(--dim); font-size: 14px; margin-top: 16px; }
+.btn.tst { border: 2px solid var(--on); color: var(--on); padding: 12px 18px; font-size: 16px; }
+@media (max-width: 860px) { .tsteps { grid-template-columns: 1fr; } }
 .end { text-align: center; padding: 90px 0 60px; }
 .end h2 { font-size: clamp(40px, 7vw, 84px); margin: 16px 0; line-height: 1.05; }
 footer { border-top: 1px solid var(--edge); padding: 26px 0 40px; color: var(--dim); font-size: 13px; }
@@ -174,6 +186,7 @@ footer b { color: var(--ink); letter-spacing: 1px; }
     <span class="date d"><span class="ko">2027년 1월 초 출시!</span><span class="en">Launching early Jan 2027</span></span>
     <div class="cta">
       <a class="btn apk d apkl" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg><span><span class="ko">체험판 받기</span><span class="en">Get the demo</span><small><span class="ko">안드로이드 APK · 예시 화면</span><span class="en">Android APK · sample data</span></small></span></a>
+      <a class="btn tst d" href="#tester"><span class="ko">🙋 베타 테스터 참여</span><span class="en">🙋 Join the beta</span></a>
       <span class="btn soon d"><svg viewBox="0 0 24 24"><path fill="#34a853" d="M3.6 2.3 13.4 12l-9.8 9.7c-.4-.2-.6-.7-.6-1.2V3.5c0-.5.2-1 .6-1.2z"/><path fill="#fbbc04" d="m16.8 15.4-3.4-3.4 3.4-3.4 3.9 2.2c1.1.6 1.1 1.8 0 2.4z"/><path fill="#ea4335" d="M16.8 15.4 13.4 12l-9.8 9.7c.4.2.9.2 1.4-.1z"/><path fill="#4285f4" d="M16.8 8.6 5 2.4c-.5-.3-1-.3-1.4-.1l9.8 9.7z"/></svg><span class="ko">Google Play · 1월 초 오픈</span><span class="en">Google Play · early Jan</span></span>
     </div>
     <p class="fine"><span class="ko">체험판은 정식 출시 전에 미리 보는 안드로이드 앱이에요. 예시 회원·예시 가게로 돌아가고, 실제 회원 정보나 결제는 없어요.</span><span class="en">The demo is a preview Android app that runs on sample members and sample shops. No real members, no real payments.</span></p>
@@ -203,6 +216,17 @@ footer b { color: var(--ink); letter-spacing: 1px; }
   <h2 class="sec-t d reveal"><span class="ko">쪽지 횟수 제한? <em>그런 거 없음.</em></span><span class="en">Message limits? <em>Nope.</em></span></h2>
   <p class="sec-s reveal"><span class="ko">다른 앱은 몇 통 보내면 결제하라고 하죠. 뭐해?는 쪽지가 처음부터 끝까지 무제한 무료예요.</span><span class="en">Other apps charge after a few messages. On Whatcha, notes are free and unlimited, always.</span></p>
   <div id="feats"></div>
+</div></section>
+
+<section class="tester" id="tester"><div class="wrap">
+  <h2 class="sec-t d reveal"><span class="ko">베타 <em>테스터</em>가 되어 주세요</span><span class="en">Become a <em>beta tester</em></span></h2>
+  <p class="sec-s reveal"><span class="ko">Google Play 비공개 테스트로 먼저 써 보는 방법이에요. 출시 전에 꼭 필요한 과정이라, 참여해 주시면 정말 큰 힘이 돼요.</span><span class="en">Try it early through the Google Play closed test. It's a required step before launch, so your help means a lot.</span></p>
+  <div class="tsteps reveal">
+    <div class="tstep"><span class="n d">STEP 1</span><b class="d"><span class="ko">테스터 그룹 가입</span><span class="en">Join the tester group</span></b><p><span class="ko">폰에서 쓰는 구글 계정으로 그룹에 가입해요. '그룹 가입' 버튼만 누르면 돼요.</span><span class="en">Join with the Google account you use on your phone. Just tap 'Join group'.</span></p><a class="tbtn d" href="https://groups.google.com/g/skytowerstack-testers" target="_blank" rel="noopener"><span class="ko">그룹 가입하기</span><span class="en">Join group</span></a></div>
+    <div class="tstep"><span class="n d">STEP 2</span><b class="d"><span class="ko">테스터 참여</span><span class="en">Become a tester</span></b><p><span class="ko">같은 계정으로 열고 '테스터 되기'를 눌러요. 그룹 가입 뒤 몇 분 걸릴 수 있어요.</span><span class="en">Open with the same account and tap 'Become a tester'. It can take a few minutes after joining.</span></p><a class="tbtn alt d" href="https://play.google.com/apps/testing/com.bareun.mwohae" target="_blank" rel="noopener"><span class="ko">테스터 되기</span><span class="en">Become a tester</span></a></div>
+    <div class="tstep"><span class="n d">STEP 3</span><b class="d"><span class="ko">Play 스토어에서 설치</span><span class="en">Install from Google Play</span></b><p><span class="ko">플레이 스토어에서 설치하고 하루 한 번 열어 주세요. 14일 동안 지우지 말아 주세요!</span><span class="en">Install from Google Play and open it once a day. Please keep it for 14 days!</span></p><a class="tbtn play d" href="https://play.google.com/store/apps/details?id=com.bareun.mwohae" target="_blank" rel="noopener"><span class="ko">Play 스토어 열기</span><span class="en">Open Google Play</span></a></div>
+  </div>
+  <p class="tnote reveal"><span class="ko">테스트 버전은 쪽지 위주 기본판이에요. 위의 '체험판 받기'는 전체 화면을 예시로 둘러보는 버전이고, 테스터로는 세지지 않아요. 둘 다 깔아도 괜찮아요.</span><span class="en">The test build is the core messaging version. The 'Get the demo' APK above is a sample-data tour and doesn't count as testing. You can install both.</span></p>
 </div></section>
 
 <section class="zero"><div class="wrap reveal">
