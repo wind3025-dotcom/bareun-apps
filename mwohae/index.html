@@ -173,6 +173,13 @@ footer b { color: var(--ink); letter-spacing: 1px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
 #tester { scroll-margin-top: 70px; }
 </style>
+<script>
+(function(){ var u=navigator.userAgent||"", here=location.href;
+  if(/KAKAOTALK/i.test(u)){ location.href="kakaotalk://web/openExternal?url="+encodeURIComponent(here); return; }
+  if(/Android/i.test(u) && /(NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|; wv\))/i.test(u)){
+    location.href="intent://"+here.replace(/^https?:\/\//,"")+"#Intent;scheme=https;package=com.android.chrome;end"; }
+})();
+</script>
 </head>
 <body data-l="ko">
 <div class="sky" id="sky"><div class="blob a"></div><div class="blob b"></div><div class="blob c"></div></div>
@@ -355,7 +362,7 @@ footer b { color: var(--ink); letter-spacing: 1px; }
   setInterval(() => { ims[k].classList.remove("on"); k = (k + 1) % ims.length; ims[k].classList.add("on"); }, 2800);
   // 베타 테스터: 버튼 하나로 차례대로 (구글이 본인이 직접 누르게 해서 완전 자동은 불가). 새 창 다녀오면 다음 단계로
   const TS = [
-    { url: "https://groups.google.com/g/skytowerstack-testers", ko: ["테스터 그룹 가입", "폰에서 쓰는 구글 계정으로 열리는지 확인하고, '그룹 가입'을 눌러 주세요. 누르고 이 화면으로 돌아오면 다음 단계가 나와요.", "그룹 가입하러 가기"], en: ["Join the tester group", "Make sure it opens with the Google account on your phone, then tap 'Join group'. Come back here for the next step.", "Join the group"] },
+    { url: "https://accounts.google.com/ServiceLogin?continue=" + encodeURIComponent("https://groups.google.com/g/skytowerstack-testers"), ko: ["테스터 그룹 가입", "구글 로그인 화면이 나오면 폰에서 쓰는 계정으로 로그인하고, '그룹 가입'을 눌러 주세요. 누르고 이 화면으로 돌아오면 다음 단계가 나와요.", "그룹 가입하러 가기"], en: ["Join the tester group", "Sign in with the Google account on your phone if asked, then tap 'Join group'. Come back here for the next step.", "Join the group"] },
     { url: "https://play.google.com/apps/testing/com.bareun.mwohae", ko: ["테스터 되기", "같은 계정으로 '테스터 되기'를 눌러 주세요. '그룹에 없다'고 나오면 1~2분 뒤 다시 눌러 주세요.", "테스터 되기 누르러 가기"], en: ["Become a tester", "Tap 'Become a tester' with the same account. If it says you're not in the group, try again in a minute.", "Become a tester"] },
     { url: "https://play.google.com/store/apps/details?id=com.bareun.mwohae", ko: ["Play 스토어에서 설치", "설치하고 하루 한 번 열어 주세요. 14일 동안 지우지 말아 주세요!", "설치하러 가기"], en: ["Install from Google Play", "Install it and open it once a day. Please keep it for 14 days!", "Install"] },
   ];
