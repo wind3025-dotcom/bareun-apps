@@ -171,6 +171,7 @@ footer b { color: var(--ink); letter-spacing: 1px; }
   .hdl .t { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
+#tester { scroll-margin-top: 70px; }
 </style>
 </head>
 <body data-l="ko">
@@ -375,6 +376,14 @@ footer b { color: var(--ink); letter-spacing: 1px; }
   document.querySelectorAll("[data-set]").forEach(b => b.onclick = () => { L = b.dataset.set; localStorage.setItem("mwohae.site.l", L); paint(); tPaint(); });
   paint(); tPaint();
 })();
+  let tUser=false; ["touchstart","wheel","keydown"].forEach(ev=>addEventListener(ev,()=>tUser=true,{passive:true}));
+  function goT(smooth){ const f=document.getElementById("tflow"); if(!f) return; tUser=false; document.querySelectorAll("#tester .reveal").forEach(e=>e.classList.add("in"));
+    document.querySelectorAll("img[loading=lazy]").forEach(i=>i.loading="eager");
+    const c=()=>{ if(tUser) return; const r=f.getBoundingClientRect(); const want=Math.max(70,(innerHeight-r.height)/2); if(Math.abs(r.top-want)>8) window.scrollTo({top:scrollY+r.top-want,behavior:"instant"}); };
+    if(smooth){ f.scrollIntoView({behavior:"smooth",block:"center"}); } else c();
+    [400,900,1600,2600,4000].forEach(t=>setTimeout(c,t)); }
+  if (location.hash==="#tester") { goT(false); window.addEventListener("load",()=>goT(false)); }
+  document.querySelectorAll('a[href="#tester"]').forEach(a=>a.addEventListener("click",ev=>{ev.preventDefault(); history.replaceState(null,"","#tester"); goT(true);}));
 </script>
 </body>
 </html>
