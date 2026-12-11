@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>뭐해 주문접수</title>
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<style>
+  :root { --bg:#17111d; --card:#241b2c; --ink:#f6eee3; --ink2:#b9adc4; --sig:#ff2e74; --butter:#ffb21a; --ok:#2fbf71; }
+  * { box-sizing: border-box; } body { margin:0; background:var(--bg); color:var(--ink); font-family: Pretendard, "Malgun Gothic", system-ui, sans-serif; }
+  header { display:flex; align-items:center; gap:12px; padding:14px 20px; border-bottom:1px solid #3a2f44; position:sticky; top:0; background:var(--bg); z-index:2; }
+  header h1 { font-size:20px; margin:0; } header .shop { color:var(--butter); font-weight:800; } header .grow { flex:1; }
+  .pill { padding:4px 10px; border-radius:20px; background:#2f2539; font-size:13px; } .pill.on { background:#123d27; color:#8ff0b8; } .pill.off { background:#4a1726; color:#ffb3c6; }
+  button { font:inherit; cursor:pointer; border-radius:8px; border:1.5px solid #4b3d57; background:#2f2539; color:var(--ink); padding:8px 14px; }
+  button.sig { background:var(--sig); border-color:var(--sig); color:#fff; font-weight:800; } button.ok { background:var(--ok); border-color:var(--ok); color:#06210f; font-weight:800; }
+  main { padding:16px 20px; display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:14px; }
+  .o { background:#fffaf0; color:#1d1622; border-radius:12px; padding:14px; } .o.new { outline:4px solid var(--sig); animation: pulse 1.2s ease-in-out 6; }
+  @keyframes pulse { 50% { outline-color: var(--butter); } }
+  .o h3 { margin:0 0 4px; display:flex; justify-content:space-between; align-items:center; font-size:17px; } .st { font-size:12px; padding:2px 8px; border-radius:10px; background:#ffe7a3; }
+  .o .meta { font-size:12px; color:#6b6070; margin-bottom:8px; } .o .it { display:flex; justify-content:space-between; font-size:14px; }
+  .o .tot { display:flex; justify-content:space-between; border-top:1px dashed #bbb; margin-top:6px; padding-top:6px; font-weight:800; font-size:16px; } .o .tot b { color:#d9480f; }
+  .o .info { font-size:13.5px; margin-top:8px; line-height:1.5; } .o .info b { font-size:15px; }
+  .o .btns { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; } .o .btns button { flex:1; background:#fff; color:#1d1622; border-color:#d8cfe0; } .o .btns button.sig { background:var(--sig); color:#fff; border-color:var(--sig); }
+  .empty { color:var(--ink2); padding:40px; text-align:center; grid-column:1/-1; }
+  .pair { max-width:460px; margin:60px auto; background:var(--card); padding:24px; border-radius:14px; } .pair input { width:100%; font-size:28px; letter-spacing:4px; text-align:center; padding:10px; border-radius:8px; border:1.5px solid #4b3d57; background:#17111d; color:var(--ink); text-transform:uppercase; margin:12px 0; }
+  .help { font-size:13px; color:var(--ink2); line-height:1.7; } .err { color:#ff8fab; min-height:20px; }
+  #print { display:none; }
+  @media print {
+    @page { size: 80mm auto; margin: 2mm; }
+    body { background:#fff; } header, main, .pair, #start { display:none !important; }
+    #print { display:block; color:#000; font-family:"Malgun Gothic", sans-serif; width:76mm; }
+    #print .big { font-size:18pt; font-weight:900; text-align:center; } #print .line { border-top:1px dashed #000; margin:4px 0; }
+    #print .row { display:flex; justify-content:space-between; font-size:11pt; } #print .addr { font-size:14pt; font-weight:900; margin:4px 0; } #print .sm { font-size:9pt; }
+  }
+  #start { position:fixed; inset:0; background:rgba(0,0,0,.8); display:grid; place-items:center; z-index:9; } #start div { text-align:center; } #start button { font-size:22px; padding:16px 30px; }
+</style></head>
+<body>
+<header><h1>🧾 뭐해 주문접수</h1><span class="shop" id="shop"></span><span class="grow"></span><span class="pill" id="live">연결 중…</span>
+  <label style="font-size:13px"><input type="checkbox" id="auto" checked> 자동 출력</label><button id="test">테스트 출력</button><button id="out">연결 끊기</button></header>
+<div id="pairBox" class="pair" style="display:none">
+  <h2 style="margin-top:0">가게 PC 연결</h2>
+  <p class="help">뭐해 앱 → <b>내 정보 → 가게 홍보 → 🖨 주문접수 PC 연결</b>을 누르면 나오는 8자리 코드를 입력하세요. (10분 안에)</p>
+  <input id="code" maxlength="9" placeholder="ABCD-1234" autocomplete="off"><div class="err" id="err"></div><button class="sig" id="pairGo" style="width:100%">연결하기</button>
+  <div style="margin-top:18px;border-top:1px dashed #4b3d57;padding-top:14px">
+    <p class="help" style="margin:0 0 8px"><b>처음 한 번만:</b> [자동 설치]로 받은 파일을 실행하면 이 컴퓨터의 영수증 프린터를 스스로 찾아서 맞춰 주고, 바탕화면에 <b>뭐해 주문접수</b> 아이콘을 만들어요. 따로 설정할 건 없어요.</p>
+    <button class="sig" id="mkLnk" style="width:100%">🖥 자동 설치 (처음 한 번)</button>
+    <button id="test2" style="width:100%;margin-top:6px">🧾 영수증 테스트 출력</button>
+    <button id="guide" style="width:100%;margin-top:6px">📄 설정 안내서 받기</button>
+  </div>
+</div>
+<main id="list"></main>
+<div id="print"></div>
+<div id="start" style="display:none"><div><p style="font-size:18px">주문이 오면 소리와 자동 출력을 하려면 한 번 눌러 주세요</p><button class="sig" id="startBtn">주문 받기 시작</button></div></div>
+<script>
+(() => {
+  const cfg = window.APP_CONFIG || {}, DEMO = !cfg.SUPABASE_URL || /[?&]demo=1/.test(location.search);
+  const sb = DEMO ? null : window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  const $ = (q) => document.querySelector(q), esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const won = (n) => (+n || 0).toLocaleString("ko-KR") + "원", ph = (p) => String(p || "").replace(/^(02|050\d|0\d{2})(\d{3,4})(\d{4})$/, "$1-$2-$3");
+  const ST = { new: "입금 기다리는 중", paid: "입금 확인 · 조리", receipt: "현금영수증 발급", done: "완료", cancel: "취소" };
+  const TK = "mwohae.shopdev", PR = "mwohae.shopdev.printed";
+  let token = localStorage.getItem(TK), printed = new Set(JSON.parse(localStorage.getItem(PR) || "[]")), first = true, demoOrders = [], timer;
+
+  async function rpc(fn, args) {
+    if (DEMO) return demoRpc(fn, args);
+    const { data, error } = await sb.rpc(fn, args); if (error) throw new Error(error.message); return data;
+  }
+  // 체험: 20초마다 가짜 주문 하나
+  function demoRpc(fn, a) {
+    if (fn === "mh_shop_pair_finish") { if (String(a.p_code).replace(/[^A-Z0-9]/gi, "").length !== 8) throw new Error("bad_code"); return { token: "demo", shop_name: "체험 모드 (실제 주문 아님)" }; }
+    if (fn === "mh_shop_dev_orders") return { shop_name: "체험 모드 (실제 주문 아님)", orders: demoOrders.slice().reverse() };
+    if (fn === "mh_shop_dev_set") { const o = demoOrders.find(x => x.id === a.p_id); o.status = a.p_status; return o; }
+  }
+  function demoNew() { const id = demoOrders.length + 1; demoOrders.push({ id, status: "new", created_at: new Date().toISOString(), way: "delivery", addr: "인하로 ○○아파트 10" + id + "동 1001호", contact: "01000000000", memo: "체험 주문이에요. 실제 주문이 아니에요", buyer_nick: "체험손님" + id, cr: true, cr_type: "income", cr_no: "01000000000",
+    items: [{ n: "야채곱창", p: 13000, q: 1 }, { n: "공기밥", p: 1000, q: 2 }], fee: 0, sub: 15000, total: 15000 }); }
+
+  function receipt(o, shop) {
+    return `<div class="big">${esc(shop)}</div><div class="sm" style="text-align:center">뭐해 주문 #${o.id} · ${new Date(o.created_at).toLocaleString("ko-KR")}</div><div class="line"></div>
+      <div class="big">${o.way === "delivery" ? "배달" : "포장"}</div>${o.addr ? `<div class="addr">${esc(o.addr)}</div>` : ""}
+      <div class="row"><span>연락처</span><b>${esc(ph(o.contact))}</b></div><div class="row"><span>입금자명</span><b>${esc(o.buyer_nick)}</b></div>
+      ${o.memo ? `<div class="line"></div><div style="font-size:12pt;font-weight:800">요청: ${esc(o.memo)}</div>` : ""}<div class="line"></div>
+      ${o.items.map(x => `<div class="row"><span>${esc(x.n)} x${x.q}</span><span>${won((x.p || 0) * x.q)}</span></div>`).join("")}
+      ${o.fee ? `<div class="row"><span>배달비</span><span>${won(o.fee)}</span></div>` : ""}<div class="line"></div>
+      <div class="row" style="font-size:14pt;font-weight:900"><span>합계</span><span>${won(o.total)}</span></div>
+      <div class="row"><span>결제</span><b>${o.status === "new" ? "결제 전 (입금 확인 필요)" : "결제 완료"}</b></div>
+      ${o.cr ? `<div class="sm">현금영수증 ${o.cr_type === "biz" ? "지출증빙" : "소득공제"} ${esc(o.cr_no)}</div>` : ""}<div class="line"></div><div class="sm" style="text-align:center">주문 수수료 0원 · 뭐해</div>`;
+  }
+  function doPrint(o, shop) { $("#print").innerHTML = receipt(o, shop); setTimeout(() => window.print(), 50); }
+  function beep() { try { const a = new (window.AudioContext || window.webkitAudioContext)(); [0, .25, .5].forEach(t => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.3, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + t + .2); o.start(a.currentTime + t); o.stop(a.currentTime + t + .22); });
+    if (window.speechSynthesis) { const u = new SpeechSynthesisUtterance("뭐해 주문이 들어왔어요"); u.lang = "ko-KR"; speechSynthesis.speak(u); } } catch (e) {} }
+
+  async function load() {
+    try {
+      const r = await rpc("mh_shop_dev_orders", { p_token: token });
+      $("#shop").textContent = r.shop_name || ""; $("#live").textContent = "연결됨 · " + new Date().toLocaleTimeString("ko-KR"); $("#live").className = "pill on";
+      const L = r.orders || [], fresh = L.filter(o => !printed.has(o.id) && o.status !== "cancel");
+      if (first) { first = false; L.forEach(o => printed.add(o.id)); } // 처음 켰을 때 이전 주문은 다시 안 뽑음
+      else if (fresh.length) { beep(); for (const o of fresh) { printed.add(o.id); if ($("#auto").checked) { doPrint(o, r.shop_name); await new Promise(res => setTimeout(res, 1500)); } } }
+      localStorage.setItem(PR, JSON.stringify([...printed].slice(-500)));
+      $("#list").innerHTML = L.length ? L.map(o => `<div class="o ${fresh.find(x => x.id === o.id) ? "new" : ""}" data-id="${o.id}"><h3><span>#${o.id} ${o.way === "delivery" ? "배달" : "포장"}</span><span class="st">${ST[o.status]}</span></h3>
+        <div class="meta">${new Date(o.created_at).toLocaleTimeString("ko-KR")} · ${esc(o.buyer_nick)}</div>
+        ${o.items.map(x => `<div class="it"><span>${esc(x.n)} × ${x.q}</span><span>${won((x.p || 0) * x.q)}</span></div>`).join("")}
+        ${o.fee ? `<div class="it"><span>배달비</span><span>${won(o.fee)}</span></div>` : ""}<div class="tot"><span>합계</span><b>${won(o.total)}</b></div>
+        <div class="info">${o.addr ? `<b>${esc(o.addr)}</b><br>` : ""}📞 ${esc(ph(o.contact))} · 입금자명 ${esc(o.buyer_nick)}${o.memo ? `<br>“${esc(o.memo)}”` : ""}${o.cr ? `<br>현금영수증 ${o.cr_type === "biz" ? "지출증빙" : "소득공제"} ${esc(o.cr_no)}` : ""}</div>
+        <div class="btns"><button data-p="${o.id}">🖨 다시 출력</button>${o.status === "new" ? `<button class="sig" data-s="paid" data-i="${o.id}">입금 확인</button>` : o.status === "paid" ? (o.cr ? `<button class="sig" data-s="receipt" data-i="${o.id}">현금영수증 발급 완료</button>` : `<button class="sig" data-s="done" data-i="${o.id}">완료</button>`) : o.status === "receipt" ? `<button class="sig" data-s="done" data-i="${o.id}">완료</button>` : ""}${o.status === "new" || o.status === "paid" ? `<button data-s="cancel" data-i="${o.id}">취소</button>` : ""}</div></div>`).join("") : `<div class="empty">오늘 들어온 주문이 아직 없어요. 이 창을 켜 두면 주문이 올 때 소리와 함께 자동으로 출력돼요.</div>`;
+      document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => doPrint(L.find(o => o.id === +b.dataset.p), r.shop_name));
+      document.querySelectorAll("[data-s]").forEach(b => b.onclick = async () => { if (b.dataset.s === "cancel" && !confirm("이 주문을 취소할까요?")) return; try { await rpc("mh_shop_dev_set", { p_token: token, p_id: +b.dataset.i, p_status: b.dataset.s }); load(); } catch (e) { alert(e.message === "cr_first" ? "현금영수증 발급을 먼저 눌러 주세요" : "처리하지 못했어요: " + e.message); } });
+    } catch (e) {
+      $("#live").textContent = "연결 끊김 (다시 시도 중)"; $("#live").className = "pill off";
+      if (String(e.message).includes("bad_token")) { localStorage.removeItem(TK); token = null; showPair(); }
+    }
+  }
+  function showPair() { clearInterval(timer); $("#pairBox").style.display = ""; $("#list").innerHTML = ""; $("#live").textContent = "연결 안 됨"; }
+  function run() { $("#pairBox").style.display = "none"; $("#start").style.display = "grid"; }
+  $("#startBtn").onclick = () => { $("#start").style.display = "none"; beep();
+    if (!localStorage.getItem("mwohae.shopdev.tested")) { localStorage.setItem("mwohae.shopdev.tested", "1"); setTimeout(() => doPrint(testOrder(), $("#shop").textContent || "내 가게"), 600); } load(); timer = setInterval(load, 5000); if (DEMO) { setTimeout(demoNew, 4000); if (/[?&]demo=1/.test(location.search)) setInterval(demoNew, 20000); } };
+  { const qc = new URLSearchParams(location.search).get("code"); if (qc) $("#code").value = qc.replace(/[^A-Z0-9]/gi, "").toUpperCase().replace(/^(.{4})(.{4})$/, "$1-$2"); }
+  $("#guide").onclick = () => {
+    const g = ["뭐해 주문접수 - 가게 PC 설정 안내", "", "1. 영수증 프린터를 윈도우 '기본 프린터'로 (설정 > 프린터 및 스캐너), 용지 80mm",
+      "2. 주문접수 화면에서 [바탕화면 아이콘 만들기] > 받은 파일 더블클릭", "   ('PC 보호' 경고가 나오면 [추가 정보] > [실행])",
+      "3. 바탕화면 '뭐해 주문접수' 아이콘으로 켜기 (구글 로그인 필요 없음)", "4. 휴대폰 뭐해 앱 > 내 정보 > 가게 > 주문접수 PC 연결 의 8자리 코드 입력 (10분 안에)",
+      "5. [주문 받기 시작] 누르고 창을 켜 두기. [테스트 출력]으로 확인", "", "매일: 장사 시작할 때 아이콘 켜고 [주문 받기 시작]만 누르면 끝",
+      "PC 절전 모드는 '안 함'으로 해 두세요.", "주문이 오면: 소리 + 영수증 자동 출력 > 입금자명(닉네임) 확인 > [입금 확인] > (현금영수증 발급) > [완료]",
+      "PC가 꺼졌을 때: 휴대폰 주문서의 [배달 정보 복사] 또는 [공유]", "PC를 바꾸거나 잃어버리면: 앱 > 주문접수 PC 연결 > [모두 끊기]", "", "주소: " + location.origin + location.pathname].join("\r\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + g], { type: "text/plain;charset=utf-8" })); a.download = "뭐해_주문접수_설정안내.txt"; a.click();
+  };
+  function alertBox(t) { let d = $("#lnkMsg"); if (!d) { d = document.createElement("p"); d.id = "lnkMsg"; d.className = "help"; d.style.cssText = "background:#2a2233;padding:10px;border-radius:8px;margin-top:10px"; $("#mkLnk").after(d); } d.textContent = t; }
+  $("#mkLnk").onclick = () => {
+    const url = location.origin + location.pathname;
+    const bat = '@echo off\r\nset "F=%~f0"\r\npowershell -NoProfile -ExecutionPolicy Bypass -Command "$t=[IO.File]::ReadAllText($env:F,[Text.Encoding]::UTF8); iex ($t.Substring($t.IndexOf(\'#PS\'+\'START\')))"\r\nexit /b\r\n#PSSTART\r\n'
+      + $("#setupPs").textContent.trim().replace("__URL__", url).replace("__OPEN__", url + ($("#code").value ? "?code=" + $("#code").value.replace(/[^A-Z0-9]/gi, "") : "")).replace(/\r?\n/g, "\r\n");
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bat], { type: 'application/octet-stream' })); a.download = 'mwohae_setup.bat'; a.click();
+    alertBox("받은 파일(mwohae_setup.bat)을 실행하세요. 크롬이 '위험할 수 있는 파일'이라고 하면 [유지], 'PC 보호' 창이 뜨면 [추가 정보] → [실행]을 누르면 돼요. 끝나면 주문접수 화면이 저절로 다시 열려요.");
+  };
+  $("#pairGo").onclick = async () => { $("#err").textContent = ""; try { const r = await rpc("mh_shop_pair_finish", { p_code: $("#code").value }); token = r.token; localStorage.setItem(TK, token); run(); } catch (e) { $("#err").textContent = String(e.message).includes("bad_code") ? "코드가 맞지 않거나 10분이 지났어요. 앱에서 새 코드를 받아 주세요." : "연결하지 못했어요: " + e.message; } };
+  const testOrder = () => ({ id: 0, status: "paid", created_at: new Date().toISOString(), way: "delivery", addr: "테스트 주소 101동 1001호", contact: "01000000000", buyer_nick: "테스트", memo: "테스트 출력이에요. 이 종이가 나오면 설치 성공!", items: [{ n: "테스트 메뉴", p: 10000, q: 1 }], fee: 0, total: 10000 });
+  $("#test2").onclick = () => doPrint(testOrder(), "뭐해 주문접수 테스트");
+  $("#test").onclick = () => doPrint({ id: 0, status: "paid", created_at: new Date().toISOString(), way: "delivery", addr: "테스트 주소 101동 1001호", contact: "01000000000", buyer_nick: "테스트", memo: "테스트 출력이에요", items: [{ n: "테스트 메뉴", p: 10000, q: 1 }], fee: 0, total: 10000 }, $("#shop").textContent || "내 가게");
+  $("#out").onclick = () => { if (!confirm("이 PC 연결을 끊을까요? 다시 쓰려면 앱에서 코드를 새로 받아야 해요.")) return; localStorage.removeItem(TK); token = null; showPair(); };
+  if (token) run(); else showPair();
+})();
+</script>
+<script type="text/plain" id="setupPs">
+$ErrorActionPreference = 'SilentlyContinue'
+$URL = '__URL__'
+$dry = $env:MH_DRY -eq '1'
+function Say($t, $c = 'White') { Write-Host $t -ForegroundColor $c }
+function Ask($q) { Say $q; return $true }
+Clear-Host
+Say '=============================================' Magenta
+Say '   뭐해 주문접수 - 가게 PC 자동 설정' Magenta
+Say '=============================================' Magenta
+Say '컴퓨터를 살펴보고 이 가게에 맞게 설정할게요. 잠시만요...' ; Say ''
+# 1. 브라우저
+$br = $null
+foreach ($p in @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LocalAppData\Google\Chrome\Application\chrome.exe")) { if (Test-Path $p) { $br = @{ n = '크롬'; exe = $p; pol = 'HKCU:\Software\Policies\Google\Chrome' }; break } }
+if (!$br) { foreach ($p in @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe")) { if (Test-Path $p) { $br = @{ n = '엣지'; exe = $p; pol = 'HKCU:\Software\Policies\Microsoft\Edge' }; break } } }
+if (!$br) { Say '[X] 크롬이나 엣지 브라우저를 찾지 못했어요. 크롬을 설치한 뒤 다시 실행해 주세요.' Red; return }
+Say "[1] 브라우저: $($br.n) 확인" Green
+# 2. 영수증 프린터 찾기
+$all = @(Get-CimInstance Win32_Printer | Where-Object { $_.Name -notmatch 'PDF|XPS|OneNote|Fax|팩스|Microsoft Print|Send To|AnyDesk|TeamViewer' })
+$pat = 'POS|Receipt|영수증|주방|SAM4S|SAMSUNG SRP|ELLIX|BIXOLON|SRP-|TM-|EPSON TM|SEWOO|SLK-|LK-T|HWASUNG|HMK|Rongta|XP-\d|80mm|58mm|Thermal|TSP|Star |RP-|BK-|SPP-'
+$cand = @($all | Where-Object { $_.Name -match $pat -or $_.DriverName -match $pat })
+$pick = $null
+function Online($x) { -not ($x.WorkOffline -or $x.PrinterStatus -eq 7) }
+# 여러 방법으로 차례대로 골라요: ① 영수증 프린터 이름 + 연결됨 + 주방용 아님 ② 영수증 프린터 이름 ③ 실제 프린터가 1대뿐이면 그것 ④ 윈도우 기본 프린터
+foreach ($try in @(
+  { @($cand | Where-Object { (Online $_) -and $_.Name -notmatch '주방|Kitchen' }) },
+  { @($cand | Where-Object { Online $_ }) },
+  { $cand },
+  { if ($all.Count -eq 1) { $all } else { @() } })) {
+  $r = @(& $try); if ($r.Count -ge 1) { $pick = @($r | Sort-Object { -not $_.Default })[0]; break }
+}
+if (!$pick -and $all.Count -eq 0) {
+  Say '[!] 윈도우에 등록된 프린터가 없어요. 포스 프로그램이 영수증 프린터를 직접 쓰는 경우예요.' Yellow
+  Say '    주문접수 화면과 소리는 그대로 쓸 수 있고, 출력은 프린터 드라이버를 설치하면 돼요. 뭐해 앱 > 고객센터로 물어봐 주세요.' Yellow
+} elseif (!$pick) { Say '[2] 영수증 프린터를 콕 집지 못해서 윈도우 기본 프린터로 출력해요.' Yellow }
+if ($pick) {
+  Say "[2] 영수증 프린터: $($pick.Name)" Green
+  if ($pick.WorkOffline -or $pick.PrinterStatus -eq 7) { Say '    (지금 꺼져 있거나 연결이 끊긴 것 같아요. 전원과 케이블을 확인해 주세요)' Yellow }
+  # 윈도우 기본 프린터는 건드리지 않고, 주문접수 브라우저만 이 프린터로 바로 출력하게 정해요
+  $rx = '^' + [regex]::Escape($pick.Name) + '$'
+  $json = '{"kind":"local","namePattern":"' + ($rx -replace '\\', '\\') + '"}'
+  if (!$dry) { New-Item -Path $br.pol -Force | Out-Null; Set-ItemProperty -Path $br.pol -Name 'DefaultPrinterSelection' -Value $json }
+  Say '    → 포스 프로그램 설정과 윈도우 기본 프린터는 그대로 두고, 주문접수 화면만 이 프린터로 출력해요.'
+}
+# 3. 바탕화면 아이콘
+$name = '뭐해 주문접수'
+$carg = "--kiosk-printing --app=$URL"
+$desk = [Environment]::GetFolderPath('Desktop')
+$ws = New-Object -ComObject WScript.Shell
+if (!$dry) { $s = $ws.CreateShortcut("$desk\$name.lnk"); $s.TargetPath = $br.exe; $s.Arguments = $carg; $s.IconLocation = "$($br.exe),0"; $s.Save() }
+Say "[3] 바탕화면에 '$name' 아이콘을 만들었어요" Green
+# 4. 켜질 때 자동 실행
+if (Ask '[4] 컴퓨터를 켜면 주문접수 화면도 자동으로 켜지게 할게요') {
+  if (!$dry) { $st = [Environment]::GetFolderPath('Startup'); $s = $ws.CreateShortcut("$st\$name.lnk"); $s.TargetPath = $br.exe; $s.Arguments = $carg; $s.Save() }
+  Say '    → 켜질 때 자동 실행 설정 완료' Green
+}
+# 5. 절전 끄기 (전원 연결 상태)
+if (Ask '[5] 주문을 놓치지 않게 컴퓨터 절전 모드를 끌게요 (모니터 꺼짐은 그대로)') {
+  if (!$dry) { powercfg /change standby-timeout-ac 0 | Out-Null; powercfg /change hibernate-timeout-ac 0 | Out-Null }
+  Say '    → 절전 모드 끔' Green
+}
+Say ''
+Say '설정 끝! 이제 주문접수 화면을 열어요.' Magenta
+Say '휴대폰 뭐해 앱 > 내 정보 > 가게 > 주문접수 PC 연결 의 8자리 코드를 넣고 [주문 받기 시작]을 누르면 돼요.'
+Say '화면 위 [테스트 출력]으로 영수증이 잘 나오는지 꼭 확인해 주세요.'
+if ($br.n -eq '크롬') { Say '(크롬에 "조직에서 관리" 표시가 보일 수 있어요. 영수증 프린터를 정해 둔 것이라 괜찮아요)' DarkGray }
+if (!$dry) { Start-Process $br.exe "--kiosk-printing --app=__OPEN__" }
+Say ''; Say '이 창은 15초 뒤에 저절로 닫혀요.' DarkGray; if (!$dry) { Start-Sleep 15 }
+
+</script>
+</body></html>
