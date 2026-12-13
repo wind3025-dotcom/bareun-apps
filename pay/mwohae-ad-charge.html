@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>뭐해? 사장님 광고 충전 (테스트 결제)</title>
+<script src="https://cdn.portone.io/v2/browser-sdk.js"></script>
+<style>
+  :root { --ink:#1a0d14; --paper:#fff3df; --sig:#ff5a5f; --line:#e7d6bd; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, "Pretendard", "Noto Sans KR", sans-serif; background:#f7efe2; color:var(--ink); }
+  .wrap { max-width:480px; margin:0 auto; padding:18px 16px 40px; }
+  .test { background:#ffe14d; border:2px solid var(--ink); border-radius:10px; padding:8px 12px; font-weight:800; text-align:center; }
+  h1 { font-size:22px; margin:18px 0 4px; }
+  .muted { color:#6b5a44; font-size:14px; margin:0 0 14px; }
+  .card { background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:14px; margin:12px 0; }
+  .amts { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .amts button { padding:14px 0; border:2px solid var(--ink); background:var(--paper); border-radius:12px; font:inherit; font-size:16px; font-weight:800; cursor:pointer; }
+  .amts button.on { background:var(--sig); color:#fff; }
+  label { display:block; font-size:13px; font-weight:700; margin:10px 0 4px; }
+  input { width:100%; padding:12px; border:1.5px solid var(--line); border-radius:10px; font:inherit; font-size:16px; }
+  .pay { width:100%; margin-top:14px; padding:15px; border:2px solid var(--ink); border-radius:14px; background:var(--sig); color:#fff; font:inherit; font-size:17px; font-weight:900; cursor:pointer; box-shadow:3px 3px 0 var(--ink); }
+  .pay:disabled { opacity:.5; }
+  #result { white-space:pre-wrap; font-size:14px; }
+  .ok { color:#2f8a4e; font-weight:800; } .bad { color:#c0392b; font-weight:800; }
+  footer { margin-top:26px; font-size:12px; color:#6b5a44; line-height:1.7; border-top:1px solid var(--line); padding-top:12px; }
+  footer a { color:#6b5a44; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="test">테스트 결제 · 실제로 청구되지 않아요</div>
+  <h1>사장님 광고 충전</h1>
+  <p class="muted">뭐해? 동네 가게 광고에 쓰는 충전금이에요. 충전한 금액만큼 접속자 화면·구경 탭 광고가 노출돼요.</p>
+
+  <div class="card">
+    <b>충전 금액</b>
+    <div class="amts" id="amts" style="margin-top:10px">
+      <button data-a="10000">1만원</button><button data-a="30000" class="on">3만원</button><button data-a="50000">5만원</button>
+    </div>
+    <p class="muted" style="margin:10px 0 0">한 번에 최대 5만원 · 결제 수단: 신용·체크카드</p>
+  </div>
+
+  <div class="card">
+    <b>결제하는 분</b>
+    <label for="nm">이름</label><input id="nm" autocomplete="name" placeholder="홍길동">
+    <label for="ph">휴대폰 번호</label><input id="ph" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000">
+    <label for="em">이메일</label><input id="em" type="email" autocomplete="email" placeholder="you@example.com">
+  </div>
+
+  <button class="pay" id="pay">30,000원 결제하기</button>
+  <div class="card" id="resCard" hidden><b>결과</b><div id="result"></div></div>
+
+  <footer>
+    상호 바른 · 대표 김학래 · 사업자등록번호 372-15-01761<br>
+    인천광역시 남동구 논현고잔로88번길 23, 1층<br>
+    통신판매업 신고 제2026-인천남동구-1945호<br>
+    문의 <a href="mailto:barun.tv01@gmail.com">barun.tv01@gmail.com</a><br>
+    <a href="#refund" onclick="document.getElementById('refund').hidden=false">환불 규정</a>
+    <div id="refund" hidden style="margin-top:6px">쓰지 않은 충전금은 충전한 날부터 7일 안에 요청하시면 전액 환불해 드려요. 일부를 쓴 경우 남은 금액을 환불해 드려요. 문의 메일로 요청해 주세요.</div>
+  </footer>
+</div>
+<script>
+  const STORE_ID = "store-ce89aa01-c153-49d6-8f3f-539dfc06189e";
+  const CHANNEL_KEY = "channel-key-e3aafdcd-cda5-49fc-8cbe-f1f91777ffb8";   // KCP 테스트 채널 (돈 안 나감)
+  const MAX = 50000;   // 1회 최대 5만원 (운영 설정 ad_charge_max)
+  let amount = 30000;
+  { const qa = +new URLSearchParams(location.search).get("amt"); if ([10000, 30000, 50000].includes(qa)) amount = qa; }
+  const $ = (q) => document.querySelector(q);
+  const won = (n) => n.toLocaleString("ko-KR") + "원";
+  document.querySelectorAll("#amts button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#amts button").forEach(x => x.classList.toggle("on", x === b));
+    amount = Math.min(MAX, +b.dataset.a); $("#pay").textContent = won(amount) + " 결제하기";
+  });
+  document.querySelectorAll("#amts button").forEach(x => x.classList.toggle("on", +x.dataset.a === amount)); $("#pay").textContent = won(amount) + " 결제하기";
+  function show(msg, ok) { $("#resCard").hidden = false; $("#result").innerHTML = `<span class="${ok ? "ok" : "bad"}">${ok ? "✓" : "✕"}</span> ` + msg; }
+  $("#pay").onclick = async () => {
+    const name = $("#nm").value.trim(), phone = $("#ph").value.replace(/[^0-9]/g, ""), email = $("#em").value.trim();
+    if (!name || phone.length < 10 || !/.+@.+\..+/.test(email)) return show("이름·휴대폰 번호·이메일을 모두 넣어 주세요.", false);
+    if (!(amount > 0 && amount <= MAX)) return show("한 번에 최대 5만원까지 충전할 수 있어요.", false);
+    if (!window.PortOne) return show("결제 모듈을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.", false);
+    $("#pay").disabled = true;
+    try {
+      const paymentId = "mwohae-ad-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+      const r = await PortOne.requestPayment({
+        storeId: STORE_ID, channelKey: CHANNEL_KEY, paymentId,
+        orderName: "뭐해? 사장님 광고 충전 " + won(amount), totalAmount: amount, currency: "CURRENCY_KRW", payMethod: "CARD",
+        customer: { fullName: name, phoneNumber: phone, email },
+        redirectUrl: location.href.split("?")[0]
+      });
+      if (!r || r.code) show("결제가 완료되지 않았어요" + (r && r.message ? ": " + r.message : ""), false);
+      else show(`테스트 결제가 접수됐어요.\n결제번호 ${r.paymentId}\n금액 ${won(amount)}`, true);
+    } catch (e) { show("결제창을 여는 중 문제가 생겼어요: " + (e && e.message || e), false); }
+    $("#pay").disabled = false;
+  };
+  // 모바일 결제 후 돌아온 경우 (redirectUrl)
+  const q = new URLSearchParams(location.search);
+  if (q.get("paymentId")) { if (q.get("code")) show("결제가 완료되지 않았어요: " + (q.get("message") || q.get("code")), false); else show("테스트 결제가 접수됐어요.\n결제번호 " + q.get("paymentId"), true); }
+</script>
+</body>
+</html>
