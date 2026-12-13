@@ -16,7 +16,7 @@
   .card { background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:14px; margin:12px 0; }
   .amts { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
   .amts button { padding:14px 0; border:2px solid var(--ink); background:var(--paper); border-radius:12px; font:inherit; font-size:16px; font-weight:800; cursor:pointer; }
-  .amts button.on { background:var(--sig); color:#fff; }
+  .amts button:disabled { opacity:.4; }
   label { display:block; font-size:13px; font-weight:700; margin:10px 0 4px; }
   input { width:100%; padding:12px; border:1.5px solid var(--line); border-radius:10px; font:inherit; font-size:16px; }
   .pay { width:100%; margin-top:14px; padding:15px; border:2px solid var(--ink); border-radius:14px; background:var(--sig); color:#fff; font:inherit; font-size:17px; font-weight:900; cursor:pointer; box-shadow:3px 3px 0 var(--ink); }
@@ -35,10 +35,12 @@
 
   <div class="card">
     <b>충전 금액</b>
-    <div class="amts" id="amts" style="margin-top:10px">
-      <button data-a="10000">1만원</button><button data-a="30000" class="on">3만원</button><button data-a="50000">5만원</button>
+    <div id="sum" style="font-size:32px;font-weight:900;text-align:center;margin:8px 0">0원</div>
+    <div class="amts" id="amts" style="grid-template-columns:repeat(4,1fr)">
+      <button data-a="10000">+1만</button><button data-a="30000">+3만</button><button data-a="50000">+5만</button><button id="reset" style="background:#fff">초기화</button>
     </div>
-    <p class="muted" style="margin:10px 0 0">한 번에 최대 5만원 · 한 달 최대 50만원 · 결제 수단: 신용·체크카드</p>
+    <p class="muted" id="capmsg" style="margin:8px 0 0;min-height:18px"></p>
+    <p class="muted" style="margin:6px 0 0">최소 1만원 · 한 번에 최대 50만원 · 한 달 최대 50만원 · 결제 수단: 신용·체크카드</p>
   </div>
 
   <div class="card">
@@ -48,7 +50,7 @@
     <label for="em">이메일</label><input id="em" type="email" autocomplete="email" placeholder="you@example.com">
   </div>
 
-  <button class="pay" id="pay">30,000원 결제하기</button>
+  <button class="pay" id="pay" disabled>금액을 골라 주세요</button>
   <div class="card" id="resCard" hidden><b>결과</b><div id="result"></div></div>
 
   <footer>
@@ -63,21 +65,25 @@
 <script>
   const STORE_ID = "store-ce89aa01-c153-49d6-8f3f-539dfc06189e";
   const CHANNEL_KEY = "channel-key-e3aafdcd-cda5-49fc-8cbe-f1f91777ffb8";   // KCP 테스트 채널 (돈 안 나감)
-  const MAX = 50000;   // 1회 최대 5만원 (운영 설정 ad_charge_max)
-  let amount = 30000;
-  { const qa = +new URLSearchParams(location.search).get("amt"); if ([10000, 30000, 50000].includes(qa)) amount = qa; }
+  const MIN = 10000, MAX = 500000;   // 최소 1만원 · 1회 최대 50만원 (한 달 최대 50만원은 앱/서버에서 확인)
+  let amount = 0;
+  { const qa = +new URLSearchParams(location.search).get("amt"); if (qa >= MIN && qa <= MAX && qa % 10000 === 0) amount = qa; }
   const $ = (q) => document.querySelector(q);
   const won = (n) => n.toLocaleString("ko-KR") + "원";
-  document.querySelectorAll("#amts button").forEach(b => b.onclick = () => {
-    document.querySelectorAll("#amts button").forEach(x => x.classList.toggle("on", x === b));
-    amount = Math.min(MAX, +b.dataset.a); $("#pay").textContent = won(amount) + " 결제하기";
-  });
-  document.querySelectorAll("#amts button").forEach(x => x.classList.toggle("on", +x.dataset.a === amount)); $("#pay").textContent = won(amount) + " 결제하기";
+  function paint() {
+    $("#sum").textContent = won(amount);
+    document.querySelectorAll("#amts [data-a]").forEach(b => b.disabled = amount + +b.dataset.a > MAX);
+    $("#capmsg").textContent = amount + 10000 > MAX ? "한 번에 50만원까지 충전할 수 있어요" : "";
+    $("#pay").disabled = amount < MIN; $("#pay").textContent = amount < MIN ? "금액을 골라 주세요" : won(amount) + " 결제하기";
+  }
+  document.querySelectorAll("#amts [data-a]").forEach(b => b.onclick = () => { amount = Math.min(MAX, amount + +b.dataset.a); paint(); });
+  $("#reset").onclick = () => { amount = 0; paint(); };
+  paint();
   function show(msg, ok) { $("#resCard").hidden = false; $("#result").innerHTML = `<span class="${ok ? "ok" : "bad"}">${ok ? "✓" : "✕"}</span> ` + msg; }
   $("#pay").onclick = async () => {
     const name = $("#nm").value.trim(), phone = $("#ph").value.replace(/[^0-9]/g, ""), email = $("#em").value.trim();
     if (!name || phone.length < 10 || !/.+@.+\..+/.test(email)) return show("이름·휴대폰 번호·이메일을 모두 넣어 주세요.", false);
-    if (!(amount > 0 && amount <= MAX)) return show("한 번에 최대 5만원까지 충전할 수 있어요.", false);
+    if (!(amount >= MIN && amount <= MAX)) return show("1만원부터 50만원까지 충전할 수 있어요.", false);
     if (!window.PortOne) return show("결제 모듈을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.", false);
     $("#pay").disabled = true;
     try {
